@@ -28,3 +28,22 @@ SPEC S0 says every `assumption` row is swept in E1, but SPEC section 3 defines t
 
 - `lambda_billing_granularity_ms = 1` was not confirmed on the fetched pricing page (marked TODO in the constants note).
 - Mumbai (ap-south-1) prices were not found.
+
+## 2026-11-02, SC-03 (S1)
+
+1. **Servers are our own small FastMCP servers** (calc, logs, papers, rag, chart; 12 tools), MIT like the repo, no keys needed. Reason: FAME's repo is unavailable (404, see B3), and local servers are offline and deterministic. Alternative: third-party servers. I tried the PyPI `mcp-server-time` (MIT) but it needs `mcp>=2.3` while the FastMCP API used here is v1, so I dropped it. The only third-party code used is the MCP Python SDK (`mcp`, MIT), pinned `>=1.2,<2` (installed 1.30.0).
+2. **Papers and logs are synthetic.** `papers.json` is 8 abstracts written for this project (not real papers, no real authors); `sample.log` is a deterministic 120-line log (no randomness). Reason: reproducibility, and no invented citations. The "arXiv search" slot is a local search over these.
+3. **Tool servers read bundled data from the package**, the chart server writes SVG to `runs/charts/` (git-ignored). Chart output is SVG text, not PNG, to avoid a plotting dependency.
+4. **Apps:** research (4 tools), logs (5 tools), report (4 tools); 5 tasks each, written by the agent, for Harsh to review. Tools are shared across apps (calc, chart).
+5. **Smoke test** (`make mcp-smoke`) starts each server over stdio, calls every listed tool once with a fixed sample, and fails if any call errors, a tool has no sample, or fewer than 12 tools exist. Latencies it prints are local, not Lambda.
+
+### Server licenses and keys
+
+| Server | Tools | Source | License | Key needed |
+| --- | --- | --- | --- | --- |
+| calc | 3 | this repo | MIT | no |
+| logs | 3 | this repo | MIT | no |
+| papers | 2 | this repo | MIT | no |
+| rag | 2 | this repo | MIT | no |
+| chart | 2 | this repo | MIT | no |
+| MCP Python SDK (library) | n/a | PyPI `mcp` 1.30.0 | MIT (per package metadata) | no |

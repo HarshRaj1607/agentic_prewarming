@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Plan-based prewarming for MCP tools on FaaS (emulated)"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-dependencies = ["numpy", "pyyaml", "jsonschema"]
+dependencies = ["numpy", "pyyaml", "jsonschema", "mcp>=1.2,<2"]
 
 [project.optional-dependencies]
 dev = ["pytest", "ruff"]

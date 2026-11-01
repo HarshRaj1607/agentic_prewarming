@@ -19,6 +19,9 @@ lint:
 test:
 	$(PY) -m pytest -q
 
-# Later cards fill these in (SC-03, SC-06, SC-07, SC-08, SC-09).
-mcp-smoke e0 e1 e2 reproduce:
+# Later cards fill these in (SC-06, SC-07, SC-08, SC-09).
+mcp-smoke:
+	$(PY) -m pwarm.mcp_local.smoke
+
+e0 e1 e2 reproduce:
 	@echo "$@: not implemented yet"

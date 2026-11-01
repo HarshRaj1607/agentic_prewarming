@@ -71,7 +71,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | Step | Title | Status | Card |
 | --- | --- | --- | --- |
 | S0 | Repository and constants | done | SC-02 |
-| S1 | Local MCP servers and apps | todo | SC-03 |
+| S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 |
 | S2 | Agent runner and trace corpus | todo | SC-04 |
 | S3 | E0 report | todo | SC-06 |
 | S4 | Emulator | todo | SC-05 |
@@ -141,6 +141,19 @@ State: S0 done. Constants have assumption ranges; LLM price rows are gpt-4o-mini
 Open risks: FAME tools unavailable (B3); sweep scope for non-grid assumptions undecided.
 Needs from human: decide the sweep question; clear B1 before SC-04.
 Do not forget: add GnuWin32 bin to PATH.
+
+### 2026-11-02, card SC-03, agent (Claude)
+- Done: 5 local MCP servers (12 tools), `config/apps.yaml` (3 apps, 5 tasks each), smoke runner, tests, decisions and license table in `docs/decisions.md`.
+- Checks run and results: `make mcp-smoke` 12/12 tools ok; `make lint`, `make test` see below in the final run (10 tests).
+- Files changed: `src/pwarm/mcp_local/**`, `config/apps.yaml`, `tests/test_apps.py`, `Makefile`, `pyproject.toml` (added `mcp` dependency), `docs/decisions.md`.
+- Surprises or problems: `mcp` 2.x breaks FastMCP, pinned `<2`. Papers and logs are synthetic by design.
+- Handoff: Review point: Harsh must read the apps and tasks (SC-03 review) before SC-04.
+
+Next card: SC-04 (after Harsh reviews apps and tasks)
+State: S1 done. Tasks are in `config/apps.yaml`.
+Open risks: B1 (API key, model id, cap) still open and blocks SC-04.
+Needs from human: review tasks; clear B1.
+Do not forget: add GnuWin32 bin to PATH for `make`.
 
 ## 8. Handoff note template (end of every session)
 
