@@ -1,0 +1,140 @@
+# SPRINT
+
+Project: Plan-Based Prewarming for MCP Tools on FaaS. Read `PROJECT_BRIEF.md` and `SPEC.md` first.
+This file is the working state. Update it at the end of every session. Last updated: 2026-11-01.
+
+## 1. How to run a session
+
+1. Read the top unfinished card in section 3.
+2. Check its dependencies and the blockers in section 5. If blocked, write that in the log and stop.
+3. Do the step named on the card, using the definition in `SPEC.md`. Produce the listed outputs at the listed paths.
+4. Run the "Done when" checks. A card is done only when all pass.
+5. Update section 4 (status), section 7 (log) and, if needed, section 5, then stop.
+
+Stop and ask the human when: a check fails twice; the LLM budget cap would be exceeded; a paper or page cannot be opened; any rule in `PROJECT_BRIEF.md` section 10 would be broken.
+
+## 2. Current sprint
+
+Sprint 1: 2026-11-02 to 2026-11-08 (moved from Oct 27 to Nov 2 on 2026-11-01). Goal: build everything and run E0, E1 and E2, so that tables and figures exist for the paper draft.
+
+Exit criteria:
+- S0 to S6 done; `reports/e0.md`, `reports/e1.md`, `reports/e2.md` exist.
+- `PREREG.md` committed and tagged `prereg-v1` before E1 ran.
+
+Next week (Nov 9 to 15): write the first version of the paper from the reports. Then compare it with venue standards, list what is missing or should change, and do fixing rounds.
+
+Reality check: a week is tight alongside classes. If behind, cut scope in this order: tasks per app (20 instead of 30 traces), seeds (15 instead of 30), E2 ablations A6 and A7. Do not cut E0, the tests, or `PREREG.md`.
+
+## 3. Session cards
+
+Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start SC-05; Thu 5 finish SC-05, SC-06; Fri 6 SC-07 (freeze, then E1); Sat 7 SC-08 (E2); Sun 8 buffer and SC-09.
+
+### SC-01. Send the plan to the mentor (Human, 30 min)
+- Do: send the proctor document and the title-and-abstract document. Ask the questions in the proctor document. Mentor feedback is welcome but does not block building.
+- Done when: sent; any reply is noted in the log.
+
+### SC-02. Repository, constants, FAME license (Agent, about 2 h)
+- Step: S0. Depends on: none.
+- Done when: the S0 checks in `SPEC.md` pass.
+
+### SC-03. Local MCP servers and apps (Agent, 1.5 to 2 h)
+- Step: S1. Depends on: SC-02.
+- Done when: the S1 checks pass (`make mcp-smoke`, 5 servers, 12 tools, 3 apps with 5 tasks each).
+
+### SC-04. Agent runner and trace corpus (Agent plus API spend, about 3 h)
+- Step: S2. Depends on: SC-03. Needs blocker B1 cleared (API key, model id, spend cap).
+- Done when: the S2 checks pass (30 completed traces, 3 apps, 100 tool calls, spend within cap).
+
+### SC-05. Emulator (Agent, about 3 h)
+- Step: S4. Depends on: SC-02. Can run in parallel with SC-03 and SC-04.
+- Done when: the S4 checks pass (tests T1 to T8, speed target).
+
+### SC-06. E0 report and policies (Agent, about 3 h)
+- Steps: S3 (depends on SC-04) and S5 (depends on SC-05 and SC-04).
+- Done when: the S3 and S5 checks pass. Harsh reads `reports/e0.md` and notes any concern in the log.
+
+### SC-07. Freeze and run E1 (Agent, 2 h plus compute)
+- Step: S6, first half. Depends on: SC-06.
+- Do: write `PREREG.md`, Harsh checks it, commit, tag `prereg-v1`. Then run E1.
+- Done when: `reports/e1.md` exists and passes the S6 checks.
+
+### SC-08. Run E2 ablations (Agent, 1.5 h plus compute)
+- Step: S6, second half. Depends on: SC-07.
+- Done when: `reports/e2.md` exists and passes the S6 checks.
+
+### SC-09. Results summary (Agent, 1 h)
+- Step: S7. Depends on: SC-08.
+- Done when: the S7 checks pass. Hand the one-page results and figures to Harsh for the paper draft.
+
+## 4. Status board
+
+| Step | Title | Status | Card |
+| --- | --- | --- | --- |
+| S0 | Repository and constants | todo | SC-02 |
+| S1 | Local MCP servers and apps | todo | SC-03 |
+| S2 | Agent runner and trace corpus | todo | SC-04 |
+| S3 | E0 report | todo | SC-06 |
+| S4 | Emulator | todo | SC-05 |
+| S5 | Policies | todo | SC-06 |
+| S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 |
+| S7 | Results summary | todo | SC-09 |
+
+Status values: todo, in progress, done, blocked.
+
+## 5. Blockers and open questions
+
+| Id | Item | Owner | Blocks | Status |
+| --- | --- | --- | --- | --- |
+| B1 | LLM API key and a cheap model id, set as environment variables; confirm the spend cap (default 5 USD) | Harsh | SC-04 | open |
+| B2 | Mentor feedback on the plan (optional for building) | Harsh, mentor | nothing | open |
+| B3 | FAME repository license and whether it ships usable tools or traces | Agent at SC-02 | SC-03 | open |
+| B4 | Venue deadlines (ICPE, WoAIS) | Agent, before December | submission plan | open |
+| B5 | Mentor's name, authorship expectations, which venue counts | Harsh | paper planning | open |
+
+AWS credits are not needed and are not tracked as a blocker.
+
+## 6. Backlog (after the experiments; do not start before the first draft exists)
+
+- Positioning against prior work: full reads of SpecBox, PASTE, Xanadu, Lin 2023, ORION, WiseFuse, Provuse; proper search log; decide what can and cannot be claimed. Start from `docs/novelty_check.md`.
+- Check "From Plan to Action: How Well Do Agents Follow the Plan?" (arXiv 2604.12147); its page did not load.
+- Compare the draft against target-venue standards; list what is missing or should change.
+- Extra ideas, formulas and policy variants (for example a fancier drift model, fusion plus prewarming together).
+- Optional real-Lambda validation if credits ever appear.
+- 2-page HiPC 2027 SRS version, workshop version, arXiv.
+
+## 7. Session log (append only, newest last)
+
+Entry format:
+
+```
+### YYYY-MM-DD, card SC-xx, who (human or agent name)
+- Done: ...
+- Checks run and results: ...
+- Files changed: ...
+- Surprises or problems: ...
+- Handoff: what the next session needs to know
+```
+
+### 2026-10-23, planning, Claude with Harsh
+- Done: direction chosen (plan-based prewarming); metric chosen (p95 tool-call latency, cost as guardrail); venues surveyed; proctor document and the three project files written.
+- Surprises or problems: the later FAME version already covers async execution. LLM spend is most of the cost in FAME, so cost is a guardrail, not the objective.
+
+### 2026-10-26, simplification, Claude with Harsh
+- Done: an abstract-level search found SpecBox (Aug 2026), which already warms MCP tool sandboxes during LLM generation. Decision: keep the plan-based idea, make no novelty claim yet, cite SpecBox as closest work, postpone positioning until after the first draft. Simplified all three files: 8 policies (added `history_only` and `plan_score`, dropped `coinvoke_group`, JIT variant and others), 3 experiments (E0, E1, E2), 8 steps, no human gates except a `PREREG.md` freeze. Background notes in `docs/novelty_check.md`.
+- Checks run and results: no code or experiments yet.
+- Handoff: start with SC-01 and SC-02 on Tue Oct 27. Clear B1 (API key, model, cap) before SC-04.
+
+### 2026-11-01, re-plan, Claude with Harsh
+- Done: the Oct 27 to Nov 2 sprint did not start, so Sprint 1 moved to Nov 2 to Nov 8 and the first draft to Nov 9 to 15. Prepared the starter folder (these three files, `CLAUDE.md`, `.gitignore`, `.env.example`, `docs/novelty_check.md`). Decided to build in the Claude Code CLI on Harsh's laptop, one card per session.
+- Checks run and results: none; no code yet.
+- Handoff: start with SC-01 (human) and SC-02 on Mon Nov 2. Clear B1 (API key, model id, spend cap) before SC-04.
+
+## 8. Handoff note template (end of every session)
+
+```
+Next card: SC-xx
+State: what is done, what is half done
+Open risks: ...
+Needs from human: ...
+Do not forget: ...
+```
