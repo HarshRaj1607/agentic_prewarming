@@ -12,7 +12,11 @@ Format: date, choice, reason, alternative considered. Post-hoc changes (after se
 6. **Cold-start, keep-alive and the other timing constants are assumptions** with ranges. No source was found in this session. They are marked `swept: true`.
 7. **Constants test also requires `range` for every assumption row** (so "swept" has a grid to refer to).
 
-## Open issue for Harsh (SPEC tension)
+## Resolved 2026-11-02: sweep scope (SPEC tension)
+
+Harsh decided option (a): in E1 the four non-grid assumption rows (`merged_cold_start_multiplier`, `warm_overhead_ms`, `remote_call_overhead_ms`, `ping_handler_ms`) are fixed at a mid value; they are swept in a separate sensitivity table. E1's main grid stays cold start x keep-alive. To be written into `PREREG.md` at SC-07. The original question follows.
+
+### Original question
 
 SPEC S0 says every `assumption` row is swept in E1, but SPEC section 3 defines the E1 grid as only cold start (4 values) x keep-alive (3 values). Five more assumption rows have ranges: `merged_cold_start_multiplier`, `warm_overhead_ms`, `remote_call_overhead_ms`, `ping_handler_ms` (and the grid ones). I have not decided how E1 sweeps them. Options: (a) fix them at a mid value in E1 and sweep them in a separate sensitivity table; (b) add them to the E1 grid (grid explodes). Decide before SC-07 / `PREREG.md`.
 
