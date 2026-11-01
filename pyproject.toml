@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pwarm"
+version = "0.1.0"
+description = "Plan-based prewarming for MCP tools on FaaS (emulated)"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = ["numpy", "pyyaml", "jsonschema"]
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tests"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]

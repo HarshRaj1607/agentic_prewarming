@@ -1,0 +1,102 @@
+# Constants for the emulator and cost model. Every row needs: value or range, unit,
+# source_url, accessed, evidence (published_number | vendor_doc | assumption).
+# Every `assumption` row must have swept: true (enforced by tests/test_constants.py).
+# Where `range` is a list, it is the sweep grid. Nothing here is a measured result.
+constants:
+  cold_start_ms:
+    range: [100, 300, 1000, 3000]
+    unit: ms
+    source_url: "none (assumption)"
+    accessed: "2026-11-01"
+    evidence: assumption
+    swept: true
+    note: "Provider does not publish one number. Spans fast to slow Python/MCP function starts."
+  keep_alive_s:
+    range: [60, 300, 900]
+    unit: s
+    source_url: "none (assumption)"
+    accessed: "2026-11-01"
+    evidence: assumption
+    swept: true
+    note: "AWS does not publish idle-instance lifetime."
+  merged_cold_start_multiplier:
+    range: [1.0, 1.5]
+    unit: ratio
+    source_url: "none (assumption)"
+    accessed: "2026-11-01"
+    evidence: assumption
+    swept: true
+    note: "SPEC 2.2: default 1.0, swept. Applied to a merged function vs a single-tool function."
+  warm_overhead_ms:
+    range: [5, 20]
+    unit: ms
+    source_url: "none (assumption)"
+    accessed: "2026-11-01"
+    evidence: assumption
+    swept: true
+    note: "Invoke overhead of a call to a warm instance."
+  remote_call_overhead_ms:
+    range: [20, 60]
+    unit: ms
+    source_url: "none (assumption)"
+    accessed: "2026-11-01"
+    evidence: assumption
+    swept: true
+    note: "Extra hop when one tool function calls another remotely."
+  ping_handler_ms:
+    range: [1, 10]
+    unit: ms
+    source_url: "none (assumption)"
+    accessed: "2026-11-01"
+    evidence: assumption
+    swept: true
+    note: "Billed duration of a no-op prewarm/keep-warm ping."
+  lambda_price_per_request_usd:
+    value: 0.0000002
+    unit: usd_per_request
+    source_url: "https://aws.amazon.com/lambda/pricing/"
+    accessed: "2026-11-01"
+    evidence: vendor_doc
+    note: "$0.20 per 1M requests, x86. Page lists US East (N. Virginia) prices; no ap-south-1 table found (FAME ran in ap-south-1). Region used here: us-east-1."
+  lambda_price_per_gb_second_usd:
+    value: 0.0000166667
+    unit: usd_per_gb_second
+    source_url: "https://aws.amazon.com/lambda/pricing/"
+    accessed: "2026-11-01"
+    evidence: vendor_doc
+    note: "x86, first tier, us-east-1."
+  lambda_billing_granularity_ms:
+    value: 1
+    unit: ms
+    source_url: "https://aws.amazon.com/lambda/pricing/"
+    accessed: "2026-11-01"
+    evidence: vendor_doc
+    note: "TODO verify on the page: 1 ms rounding was not confirmed in this session's fetch. Treated as vendor knowledge, not re-checked."
+  lambda_init_billing:
+    value: billed
+    unit: rule
+    source_url: "https://aws.amazon.com/lambda/pricing/"
+    accessed: "2026-11-01"
+    evidence: vendor_doc
+    note: "Page says duration charges apply to initialization code as well as the handler. So a cold start's init time is billed."
+  function_memory_mb:
+    range: [128, 200, 400, 512]
+    unit: MB
+    source_url: "https://arxiv.org/abs/2601.14735"
+    accessed: "2026-11-01"
+    evidence: published_number
+    note: "Memory sizes FAME used (per SPEC S0). Agent functions used 512 MB."
+  llm_price_input_usd_per_1m_tokens:
+    value: 0.15
+    unit: usd_per_1m_tokens
+    source_url: "https://developers.openai.com/api/docs/pricing"
+    accessed: "2026-11-01"
+    evidence: vendor_doc
+    note: "gpt-4o-mini, standard tier. Reference row (FAME's model). Replace with the real model once blocker B1 is cleared."
+  llm_price_output_usd_per_1m_tokens:
+    value: 0.60
+    unit: usd_per_1m_tokens
+    source_url: "https://developers.openai.com/api/docs/pricing"
+    accessed: "2026-11-01"
+    evidence: vendor_doc
+    note: "gpt-4o-mini, standard tier. Same caveat as the input price."

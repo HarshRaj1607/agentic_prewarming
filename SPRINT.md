@@ -70,7 +70,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 
 | Step | Title | Status | Card |
 | --- | --- | --- | --- |
-| S0 | Repository and constants | todo | SC-02 |
+| S0 | Repository and constants | done | SC-02 |
 | S1 | Local MCP servers and apps | todo | SC-03 |
 | S2 | Agent runner and trace corpus | todo | SC-04 |
 | S3 | E0 report | todo | SC-06 |
@@ -87,7 +87,7 @@ Status values: todo, in progress, done, blocked.
 | --- | --- | --- | --- | --- |
 | B1 | LLM API key and a cheap model id, set as environment variables; confirm the spend cap (default 5 USD) | Harsh | SC-04 | open |
 | B2 | Mentor feedback on the plan (optional for building) | Harsh, mentor | nothing | open |
-| B3 | FAME repository license and whether it ships usable tools or traces | Agent at SC-02 | SC-03 | open |
+| B3 | FAME repository license and whether it ships usable tools or traces. SC-02: repo URL returned 404, could not verify; SC-03 must not rely on FAME tools | Agent at SC-02 | SC-03 | open (could not verify) |
 | B4 | Venue deadlines (ICPE, WoAIS) | Agent, before December | submission plan | open |
 | B5 | Mentor's name, authorship expectations, which venue counts | Harsh | paper planning | open |
 
@@ -128,6 +128,19 @@ Entry format:
 - Done: the Oct 27 to Nov 2 sprint did not start, so Sprint 1 moved to Nov 2 to Nov 8 and the first draft to Nov 9 to 15. Prepared the starter folder (these three files, `CLAUDE.md`, `.gitignore`, `.env.example`, `docs/novelty_check.md`). Decided to build in the Claude Code CLI on Harsh's laptop, one card per session.
 - Checks run and results: none; no code yet.
 - Handoff: start with SC-01 (human) and SC-02 on Mon Nov 2. Clear B1 (API key, model id, spend cap) before SC-04.
+
+### 2026-11-01, card SC-02, agent (Claude)
+- Done: git repo initialised (commit of starter files); skeleton (`pyproject.toml`, `Makefile`, `LICENSE` MIT, CI file, `src/pwarm/*` packages, `tests/`); `config/constants.yaml`; `docs/decisions.md`; GNU Make installed via winget.
+- Checks run and results: `make setup`, `make lint` ("All checks passed"), `make test` (7 passed) on the working copy. Clean-clone run: see the next line if added.
+- Files changed: see commit.
+- Surprises or problems: FAME repo URL gave 404, license "could not verify" (B3). No ap-south-1 price table found; used us-east-1. 1 ms billing granularity not confirmed on the page. SPEC tension about sweeping all assumption rows in E1 (see `docs/decisions.md`).
+- Handoff: next card SC-03. Needs `make` on PATH (see decisions.md item 2).
+
+Next card: SC-03
+State: S0 done. Constants have assumption ranges; LLM price rows are gpt-4o-mini placeholders until B1.
+Open risks: FAME tools unavailable (B3); sweep scope for non-grid assumptions undecided.
+Needs from human: decide the sweep question; clear B1 before SC-04.
+Do not forget: add GnuWin32 bin to PATH.
 
 ## 8. Handoff note template (end of every session)
 
