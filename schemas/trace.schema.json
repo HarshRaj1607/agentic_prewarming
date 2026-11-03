@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "TaskTrace",
+  "description": "One agent task, one JSON object per line. Times are milliseconds from task start. Tool timings are local runs, not Lambda.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["task_id", "app", "query", "model_id", "seed", "plans", "steps", "completed",
+               "llm_tokens_in", "llm_tokens_out", "llm_cost_usd"],
+  "properties": {
+    "task_id": {"type": "string"},
+    "app": {"type": "string"},
+    "query": {"type": "string"},
+    "model_id": {"type": "string"},
+    "seed": {"type": "integer", "description": "Repetition index. The LLM cannot be seeded."},
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["iteration", "t_ready_ms", "tools"],
+        "properties": {
+          "iteration": {"type": "integer", "minimum": 0},
+          "t_ready_ms": {"type": "number", "minimum": 0},
+          "tools": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["iteration", "role", "kind", "t_start_ms", "t_end_ms", "tool", "ok"],
+        "properties": {
+          "iteration": {"type": "integer", "minimum": 0},
+          "role": {"enum": ["planner", "actor", "evaluator"]},
+          "kind": {"enum": ["llm", "tool"]},
+          "t_start_ms": {"type": "number", "minimum": 0},
+          "t_end_ms": {"type": "number", "minimum": 0},
+          "tool": {"type": ["string", "null"]},
+          "ok": {"type": "boolean"}
+        }
+      }
+    },
+    "completed": {"type": "boolean"},
+    "llm_tokens_in": {"type": "integer", "minimum": 0},
+    "llm_tokens_out": {"type": "integer", "minimum": 0},
+    "llm_cost_usd": {"type": "number", "minimum": 0}
+  }
+}

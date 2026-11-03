@@ -86,7 +86,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S0 | Repository and constants | done | SC-02 | Harsh |
 | S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 | Harsh |
 | S1 | More tasks | todo | SC-03b | Ishita |
-| S2 | Agent runner and trace corpus | todo | SC-04 | Harsh |
+| S2 | Agent runner and trace corpus | in progress (runner built, 5 smoke traces done; full corpus waits for Harsh's approval of cost and prompts) | SC-04 | Harsh |
 | S3 | E0 report | todo | SC-06 | Harsh |
 | S4 | Emulator | todo | SC-05 | Nikhil |
 | S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
@@ -175,6 +175,18 @@ Do not forget: add GnuWin32 bin to PATH for `make`.
 - Checks run and results: none needed (docs only); `.env` checked for key present (not printed), model id, cap.
 - Surprises or problems: `LLM_MODEL_ID` in `.env` has a leading space after `=`; the loader must strip it. Nikhil and Ishita are not yet added as GitHub contributors.
 - Handoff: next is SC-04 plan for Harsh's go-ahead.
+
+### 2026-11-04, card SC-04 (first half), agent (Claude)
+- Done: runner in `src/pwarm/agent/` (Planner, Actor, Evaluator, MCP pool, budget ledger, `FakeLLM`), `schemas/trace.schema.json`, tests, CLI `python -m pwarm.agent.run`. Ran the 5 smoke tasks with `claude-haiku-5-5`; traces in `data/traces/claude-haiku-5-5__smoke.jsonl`.
+- Checks run and results: `make lint` clean, `make test` 22 passed (including cap abort before the API is called, and cumulative cap). Smoke: 5 of 5 traces completed and validate against the schema. Spend so far 0.0047 USD (includes one smoke attempt that crashed on a bug and was re-run).
+- Surprises or problems: bug with parallel tool-call ordering (fixed, decisions item 9). `.env` uses `LLM_API_KEY`, not the SDK's own variable name; handled.
+- Handoff: waiting for Harsh to approve the cost projection and the three prompts (`src/pwarm/agent/prompts.py`, plus the user-message templates in `loop.py`). Not run: the full corpus. Not done: `data/DATA_CARD.md`, the 30-trace and 100-tool-call checks.
+
+Next card: SC-04 (second half)
+State: runner done; smoke done; full corpus not run.
+Open risks: the smoke tasks were short and the plan matched the executed tools every time, so the corpus may show little drift until Ishita's harder tasks (SC-03b) exist.
+Needs from human: approve cost and prompts; say whether to wait for SC-03b tasks before the full run.
+Do not forget: the ledger `runs/spend_ledger.jsonl` is local to this machine.
 
 ## 8. Handoff note template (end of every session)
 

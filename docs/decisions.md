@@ -47,3 +47,15 @@ SPEC S0 says every `assumption` row is swept in E1, but SPEC section 3 defines t
 | rag | 2 | this repo | MIT | no |
 | chart | 2 | this repo | MIT | no |
 | MCP Python SDK (library) | n/a | PyPI `mcp` 1.30.0 | MIT (per package metadata) | no |
+
+## 2026-11-04, SC-04 (S2) build and smoke run
+
+1. **Thinking and effort:** `thinking` is left unset and `effort: low` is sent on every call, so one code path works for Haiku 5.5 and Sonnet 5.5 (Sonnet rejects `thinking: disabled`; both reject non-default sampling). Consequence: the LLM cannot be seeded, so `seed` in a trace is the repetition index. Alternative: per-model thinking settings (fragile).
+2. **Spend cap:** cumulative ledger in `runs/spend_ledger.jsonl` (git-ignored, so it is per machine, not shared with teammates). Before each call: spent + worst case (input estimate at 3 chars per token, plus `max_tokens` at the output price) must be within the cap, else `BudgetExceeded` is raised before the API is called. Prompts over an estimated 90,000 tokens are refused (Haiku 5.5 prices rise above 100,000). Cap is 10 USD (from `.env`). Alternative: per-run cap only.
+3. **Loop:** Planner (JSON `tools_to_use`) -> Actor (native tool use, plan given as guidance, at most 8 LLM turns, parallel tool calls run concurrently) -> Evaluator (JSON `{ok, feedback}`); on rejection back to the Planner, at most 2 iterations (FAME used 3). `completed` = the last Evaluator verdict was ok. Actor out of turns or an API error = failed run, kept and marked. A run that fails before any plan exists is not saved (printed as NOT SAVED).
+4. **Unreadable Evaluator verdict is accepted** (treated as ok), to avoid paying for a redo. Not counted separately yet.
+5. **Each app's Actor and Planner only see that app's tools** (from `config/apps.yaml`). Tool results are cut at 4,000 characters.
+6. **Names:** the LLM sees `server__tool` (the API forbids dots); traces store `server.tool` as in `apps.yaml`.
+7. **Own `.env` loader** (strips spaces and quotes; real environment variables win). The key is read from `LLM_API_KEY`, falling back to `ANTHROPIC_API_KEY`.
+8. **Prices** are per model in `constants.yaml`, checked on the live pricing page on 2026-11-04 (Haiku 5.5 0.10 / 0.50, Sonnet 5.5 2 / 10 USD per 1M tokens). The earlier gpt-4o-mini placeholder rows are removed.
+9. **Bug found and fixed in the smoke run:** parallel tool calls were recorded in finish order, which broke monotonic start times. Steps are now sorted by start time when a trace is frozen (test added).
