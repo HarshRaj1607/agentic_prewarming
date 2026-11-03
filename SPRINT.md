@@ -30,54 +30,69 @@ Reality check: a week is tight alongside classes. If behind, cut scope in this o
 Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start SC-05; Thu 5 finish SC-05, SC-06; Fri 6 SC-07 (freeze, then E1); Sat 7 SC-08 (E2); Sun 8 buffer and SC-09.
 
 ### SC-01. Send the plan to the mentor (Human, 30 min)
+- Owner: Harsh.
 - Do: send the proctor document and the title-and-abstract document. Ask the questions in the proctor document. Mentor feedback is welcome but does not block building.
 - Done when: sent; any reply is noted in the log.
 
 ### SC-02. Repository, constants, FAME license (Agent, about 2 h)
-- Step: S0. Depends on: none.
+- Owner: Harsh. Step: S0. Depends on: none.
 - Done when: the S0 checks in `SPEC.md` pass.
 
 ### SC-03. Local MCP servers and apps (Agent, 1.5 to 2 h)
 - Step: S1. Depends on: SC-02.
+- Owner: Harsh.
 - Done when: the S1 checks pass (`make mcp-smoke`, 5 servers, 12 tools, 3 apps with 5 tasks each).
 
+### SC-03b. More tasks (Agent or human, about 1 h)
+- Owner: Ishita. Branch: `ishita/tasks`. Step: S1 extension. Depends on: SC-03.
+- Do: add about 3 tasks per app in `config/apps.yaml` (one long with 4 to 6 tool calls, one ambiguous, one failure-prone, for example a search that can come back empty). Harsh reads the new queries before the full corpus run. If this is not merged by then, Harsh asks the agent to add them.
+- Done when: `make mcp-smoke` and `make lint && make test` pass, and Harsh has read the new queries.
+
 ### SC-04. Agent runner and trace corpus (Agent plus API spend, about 3 h)
-- Step: S2. Depends on: SC-03. Needs blocker B1 cleared (API key, model id, spend cap).
+- Owner: Harsh. Step: S2. Depends on: SC-03. Needs blocker B1 cleared (API key, model id, spend cap). B1 cleared 2026-11-04 (`.env` set up).
 - Done when: the S2 checks pass (30 completed traces, 3 apps, 100 tool calls, spend within cap).
 
 ### SC-05. Emulator (Agent, about 3 h)
-- Step: S4. Depends on: SC-02. Can run in parallel with SC-03 and SC-04.
+- Owner: Nikhil. Branch: `nikhil/emulator`. Step: S4. Depends on: SC-02. Can run in parallel with SC-03 and SC-04.
 - Done when: the S4 checks pass (tests T1 to T8, speed target).
 
 ### SC-06. E0 report and policies (Agent, about 3 h)
+- Owner: Harsh for E0 (S3) and `plan_score`; Nikhil for the baseline policies (S5; branch `nikhil/policies`, after the emulator is merged).
 - Steps: S3 (depends on SC-04) and S5 (depends on SC-05 and SC-04).
 - Done when: the S3 and S5 checks pass. Harsh reads `reports/e0.md` and notes any concern in the log.
 
 ### SC-07. Freeze and run E1 (Agent, 2 h plus compute)
-- Step: S6, first half. Depends on: SC-06.
+- Owner: Harsh. Step: S6, first half. Depends on: SC-06.
 - Do: write `PREREG.md`, Harsh checks it, commit, tag `prereg-v1`. Then run E1.
 - Done when: `reports/e1.md` exists and passes the S6 checks.
 
 ### SC-08. Run E2 ablations (Agent, 1.5 h plus compute)
-- Step: S6, second half. Depends on: SC-07.
+- Owner: Harsh. Step: S6, second half. Depends on: SC-07.
 - Done when: `reports/e2.md` exists and passes the S6 checks.
 
 ### SC-09. Results summary (Agent, 1 h)
-- Step: S7. Depends on: SC-08.
+- Owner: Harsh (not specified in the team pack; assumed). Step: S7. Depends on: SC-08.
 - Done when: the S7 checks pass. Hand the one-page results and figures to Harsh for the paper draft.
+
+### Reading notes (human or agent, no fixed length)
+- Owner: Ishita. Branch: `ishita/reading`. Independent of the cards above.
+- Do: read in full SpecBox, PASTE, Xanadu, Lin et al. (TPDS 2023), ORION, WiseFuse and Provuse; fill one row each in `docs/related_work.csv` (columns in `docs/team/ISHITA.md`); start with a one-paragraph note on SpecBox. Reading notes only, no novelty claims.
+- Done when: a row per paper exists with an honest `read_level`, and Harsh has read the SpecBox paragraph.
 
 ## 4. Status board
 
-| Step | Title | Status | Card |
-| --- | --- | --- | --- |
-| S0 | Repository and constants | done | SC-02 |
-| S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 |
-| S2 | Agent runner and trace corpus | todo | SC-04 |
-| S3 | E0 report | todo | SC-06 |
-| S4 | Emulator | todo | SC-05 |
-| S5 | Policies | todo | SC-06 |
-| S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 |
-| S7 | Results summary | todo | SC-09 |
+| Step | Title | Status | Card | Owner |
+| --- | --- | --- | --- | --- |
+| S0 | Repository and constants | done | SC-02 | Harsh |
+| S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 | Harsh |
+| S1 | More tasks | todo | SC-03b | Ishita |
+| S2 | Agent runner and trace corpus | todo | SC-04 | Harsh |
+| S3 | E0 report | todo | SC-06 | Harsh |
+| S4 | Emulator | todo | SC-05 | Nikhil |
+| S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
+| S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
+| S7 | Results summary | todo | SC-09 | Harsh |
+| n/a | Reading notes | todo | Reading notes | Ishita |
 
 Status values: todo, in progress, done, blocked.
 
@@ -85,7 +100,7 @@ Status values: todo, in progress, done, blocked.
 
 | Id | Item | Owner | Blocks | Status |
 | --- | --- | --- | --- | --- |
-| B1 | LLM API key and a cheap model id, set as environment variables; confirm the spend cap (default 5 USD) | Harsh | SC-04 | open |
+| B1 | LLM API key and a cheap model id, set as environment variables; confirm the spend cap. Cleared 2026-11-04: `.env` has key, `claude-haiku-5-5`, cap 10 USD (changed from the 5 USD default) | Harsh | SC-04 | cleared |
 | B2 | Mentor feedback on the plan (optional for building) | Harsh, mentor | nothing | open |
 | B3 | FAME repository license and whether it ships usable tools or traces. SC-02: repo URL returned 404, could not verify; SC-03 must not rely on FAME tools | Agent at SC-02 | SC-03 | open (could not verify) |
 | B4 | Venue deadlines (ICPE, WoAIS) | Agent, before December | submission plan | open |
@@ -154,6 +169,12 @@ State: S1 done. Tasks are in `config/apps.yaml`.
 Open risks: B1 (API key, model id, cap) still open and blocks SC-04.
 Needs from human: review tasks; clear B1.
 Do not forget: add GnuWin32 bin to PATH for `make`.
+
+### 2026-11-04, team setup and SC-03 review, agent (Claude) with Harsh
+- Done: Harsh reviewed the 15 tasks: keep them as a base. They are short (1 to 3 tool calls), so Ishita adds about 3 per app (SC-03b: one long, one ambiguous, one failure-prone); if not merged before the full corpus run, Harsh asks the agent to add them. Team pack added: `CONTRIBUTING.md`, `docs/team/NIKHIL.md`, `docs/team/ISHITA.md`, empty `nikhil_log.md` and `ishita_log.md`; "Team mode" section in `CLAUDE.md`; Owner column and cards SC-03b and Reading notes in this file. B1 cleared; spend cap is 10 USD (was 5).
+- Checks run and results: none needed (docs only); `.env` checked for key present (not printed), model id, cap.
+- Surprises or problems: `LLM_MODEL_ID` in `.env` has a leading space after `=`; the loader must strip it. Nikhil and Ishita are not yet added as GitHub contributors.
+- Handoff: next is SC-04 plan for Harsh's go-ahead.
 
 ## 8. Handoff note template (end of every session)
 
