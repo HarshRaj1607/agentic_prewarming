@@ -18,6 +18,7 @@ from emu_helpers import (
 )
 from pwarm.agent.trace import Plan, Step, TaskTrace
 from pwarm.emu import Arrival, FunctionSpec, NullPolicy, emulate, p95_ms, result_to_json
+from pwarm.emu.layouts import merged_function
 from pwarm.emu.synthetic import make_traces, poisson_arrivals
 
 PLAN_STEP = llm("planner", 10)
@@ -264,3 +265,40 @@ def test_recorded_gap_is_kept_after_a_delayed_call():
     # call returns at 10 + 150 = 160 (cold); the recorded 30 ms gap then follows
     run([PLAN_STEP, tool("a.x", 50), ("gap", 30), llm("evaluator", 5)], policy=Spy())
     assert seen == [190.0]
+
+
+def test_gap_after_parallel_calls_is_added_to_the_slowest_call():
+    """Parallel calls finish in a different order than they are listed; a recorded gap follows.
+    (A version that waited for the last-listed call instead of the slowest lost the gap.)"""
+    seen = []
+
+    class Spy(StandInPolicy):
+        def on_event(self, ev, view):
+            if ev.kind == "LLM_START" and ev.role == "evaluator":
+                seen.append(ev.t_ms)
+            return []
+
+    # tools return at 10 + 150 = 160 (listed first, slowest) and 10 + 120 = 130; then 30 ms gap
+    run([PLAN_STEP, [tool("a.x", 50), tool("a.x", 20)], ("gap", 30), llm("evaluator", 5)],
+        policy=Spy())
+    assert seen == [190.0]
+
+
+def test_merged_function_with_different_member_memory_bills_the_largest():
+    mem = {"calc": 128, "rag": 512}
+    merged = {"M": merged_function("M", ["calc.add", "rag.find"], mem)}
+    assert merged["M"].memory_mb == 512
+    cfg = dataclasses.replace(CFG, merged_cold_start_multiplier=1.5)  # cold start 150 ms
+    fee, gbs = cfg.price_per_request_usd, cfg.price_per_gb_second_usd
+    items = [PLAN_STEP, tool("calc.add", 50), tool("rag.find", 30)]
+    r = run(items, layout=merged, cfg=cfg)
+    assert [c.kind for c in r.calls] == ["cold", "warm"]
+    # call 1 bills init 150 + exec 50 = 200 ms and call 2 bills 30 ms, both at 512 MB (0.5 GB)
+    assert r.mcp_cost_usd == pytest.approx(2 * fee + 0.5 * (0.200 + 0.030) * gbs, rel=1e-12)
+    # separate functions bill each tool at its own size, with the normal 100 ms cold start
+    separate = {"calc": FunctionSpec("calc", frozenset({"calc.add"}), 128),
+                "rag": FunctionSpec("rag", frozenset({"rag.find"}), 512)}
+    s = run(items, layout=separate, cfg=cfg)
+    assert s.mcp_cost_usd == pytest.approx(
+        2 * fee + 0.125 * 0.150 * gbs + 0.5 * 0.130 * gbs, rel=1e-12)
+    assert merged["M"].memory_mb > separate["calc"].memory_mb  # the merge raised calc's memory
