@@ -10,6 +10,9 @@ apps:
       - {id: research-3, query: "Search for papers on function fusion and tell me what simple rule they propose."}
       - {id: research-4, query: "Find what the collection says about percentile latency and how to compare two systems, in two sentences."}
       - {id: research-5, query: "Look up papers about billing for short serverless calls and summarize why prewarming has a cost."}
+      - {id: research-6, query: "Find papers on serverless cold starts and on function fusion, get the abstract of each, then explain in four sentences how keeping instances warm and fusing functions each trade latency against cost."}
+      - {id: research-7, query: "What does the collection say about making agents faster?"}
+      - {id: research-8, query: "Find papers on quantum error correction and summarize their main result."}
   logs:
     description: Analyze the bundled sample log and chart the findings.
     tools: [logs.parse_log, logs.count_by_level, logs.find_errors, chart.make_bar_chart, calc.statistics_summary]
@@ -19,6 +22,9 @@ apps:
       - {id: logs-3, query: "Show the first three ERROR lines in the log."}
       - {id: logs-4, query: "Count lines per level, then compute summary statistics (mean and max) of those counts."}
       - {id: logs-5, query: "Report the log time range, count lines per level, and chart the counts as a bar chart titled 'Log levels'."}
+      - {id: logs-6, query: "Give me a full report on the log: time range, count per level, the first five errors, the mean and max of the level counts, and a bar chart titled 'Log report'."}
+      - {id: logs-7, query: "Is anything wrong in the log?"}
+      - {id: logs-8, query: "Show the first ten WARN lines in the log."}
   report:
     description: Small numeric reports from numbers given in the request, with a chart.
     tools: [calc.evaluate_expression, calc.statistics_summary, calc.unit_convert, chart.make_line_chart]
@@ -28,3 +34,6 @@ apps:
       - {id: report-3, query: "Daily requests were 100, 140, 120, 180, 210, 190. Draw a line chart titled 'Daily requests' and give the mean."}
       - {id: report-4, query: "A route is 12.5 km. Convert it to miles and compute how long it takes at 40 miles per hour, in minutes."}
       - {id: report-5, query: "Weights in kg were 62, 70, 68, 75. Convert the mean to pounds and chart the four weights as a line chart titled 'Weights'."}
+      - {id: report-6, query: "Job durations in minutes were 12, 15, 9, 20, 14. Give summary statistics, convert the mean and the max to hours, compute the cost of the max at 18.5 dollars per hour, and draw a line chart titled 'Job durations'."}
+      - {id: report-7, query: "How fast is a route of 12 km if it takes 90 minutes?"}
+      - {id: report-8, query: "Convert 250 grams to miles."}

@@ -67,3 +67,7 @@ SPEC S0 says every `assumption` row is swept in E1, but SPEC section 3 defines t
 3. **Corpus plan:** the current 15 tasks run on Haiku with 3 repetitions go to `data/traces/pilot/`. The pilot is for checking the pipeline and prompts, not for results. The main corpus (after Ishita's tasks, SC-03b, are merged) goes to `data/traces/main/`: 5 repetitions on `claude-haiku-5-5` and 2 on `claude-sonnet-5-5`, same tasks. Cost is shown to Harsh before that run.
 4. **Smoke traces moved** to `data/traces/smoke/` so `data/traces/` holds only labelled subfolders. Smoke traces are not for results either.
 5. **Runner option added:** `--out-dir` chooses the trace folder.
+
+## 2026-11-05, SC-03b done by the agent
+
+Harsh decided not to wait for Ishita and asked the agent to add the extra tasks. 9 tasks added to `config/apps.yaml`, 3 per app (now 8 per app, 24 total): `research-6/7/8`, `logs-6/7/8`, `report-6/7/8`. Per app: one long (4 to 6 expected tool calls), one ambiguous, one failure-prone (empty search; no tool for WARN lines; unit conversion across families). The ambiguous and failure-prone tasks are meant to induce drift from the plan, but nothing guarantees they do; E0 will measure it. No tools changed. Harsh read the queries before approving. If Ishita has already started `ishita/tasks`, her branch will conflict with this change in `config/apps.yaml`; Harsh to tell her.

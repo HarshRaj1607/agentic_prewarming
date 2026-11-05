@@ -86,7 +86,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | --- | --- | --- | --- | --- |
 | S0 | Repository and constants | done | SC-02 | Harsh |
 | S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 | Harsh |
-| S1 | More tasks | todo | SC-03b | Ishita |
+| S1 | More tasks | done by the agent on 2026-11-05 (Harsh decided not to wait) | SC-03b | Ishita (done by agent) |
 | S2 | Agent runner and trace corpus | in progress (runner approved; pilot done; main corpus waits for SC-03b tasks) | SC-04 | Harsh |
 | S3 | E0 report | todo | SC-06 | Harsh |
 | S4 | Emulator | todo | SC-05 | Nikhil |
@@ -200,6 +200,18 @@ State: pilot done; main corpus not run.
 Open risks: SC-03b not merged; until then no harder tasks.
 Needs from human: merge SC-03b (or ask the agent to add the tasks); approve the projected cost.
 Do not forget: pilot traces are not for results.
+
+### 2026-11-05, card SC-03b, agent (Claude), instead of Ishita
+- Done: added 9 tasks (3 per app: long, ambiguous, failure-prone) to `config/apps.yaml`; now 8 tasks per app, 24 in total. Harsh approved the queries.
+- Checks run and results: `make lint` clean, `make test` 22 passed, `make mcp-smoke` 12/12 tools ok. The new tasks have not been run through the agent yet.
+- Surprises or problems: possible merge conflict with `ishita/tasks` if she has started.
+- Handoff: next is the main corpus (5 repetitions Haiku, 2 repetitions `claude-sonnet-5-5`, into `data/traces/main/`). Projected cost shown to Harsh first; wait for approval.
+
+Next card: SC-04 (main corpus)
+State: tasks ready (24); main corpus not run.
+Open risks: new long tasks may cost more than the pilot mean; Sonnet token counts may differ from Haiku.
+Needs from human: approve projected cost; tell Ishita SC-03b is done.
+Do not forget: pilot and smoke traces are not for results.
 
 ## 8. Handoff note template (end of every session)
 
