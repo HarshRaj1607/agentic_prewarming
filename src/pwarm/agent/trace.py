@@ -56,3 +56,21 @@ def validate(obj: dict) -> None:
         raise ValueError("step start times are not monotonic")
     if not obj["plans"]:
         raise ValueError("trace has no plan")
+
+
+def load_traces(path: str | Path) -> list[TaskTrace]:
+    """Read every *.jsonl file in a folder (or one file) back into TaskTrace objects."""
+    p = Path(path)
+    files = sorted(p.glob("*.jsonl")) if p.is_dir() else [p]
+    out = []
+    for f in files:
+        for line in f.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            d = json.loads(line)
+            out.append(TaskTrace(
+                d["task_id"], d["app"], d["query"], d["model_id"], d["seed"],
+                tuple(Plan(x["iteration"], x["t_ready_ms"], tuple(x["tools"])) for x in d["plans"]),
+                tuple(Step(**s) for s in d["steps"]), d["completed"], d["llm_tokens_in"],
+                d["llm_tokens_out"], d["llm_cost_usd"]))
+    return out
