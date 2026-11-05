@@ -89,7 +89,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S1 | More tasks | done by the agent on 2026-11-05 (Harsh decided not to wait) | SC-03b | Ishita (done by agent) |
 | S2 | Agent runner and trace corpus | done | SC-04 | Harsh |
 | S3 | E0 report | todo | SC-06 | Harsh |
-| S4 | Emulator | built on branch `harsh/emulator`; awaiting Harsh's review (T1 to T8 and one trace by hand) | SC-05 | Nikhil's card, done by agent |
+| S4 | Emulator | done, merged to `main` locally on 2026-11-06 without an external review (no pull request; Nikhil did not review it) | SC-05 | Nikhil's card, done by agent |
 | S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
 | S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
 | S7 | Results summary | todo | SC-09 | Harsh |
@@ -236,6 +236,18 @@ Next card: SC-06 (E0 report by Harsh/agent; baseline policies were Nikhil's; `pl
 State: emulator built, not merged.
 Open risks: emulator choices in `docs/decisions.md` (item list for 2026-11-05) change results; review them.
 Needs from human: review SC-05; say who does baseline policies and E0.
+Do not forget: label every emulated result as emulated.
+
+### 2026-11-06, card SC-05 merged, agent (Claude) with Harsh
+- Done: Harsh reviewed T1 to T8 and the hand-walked trace, asked for two extra tests (merged-function billing, gap after parallel calls; both added), then decided to merge `harsh/emulator` into `main` locally with no pull request. **SC-05 is done and was merged without an external review:** nobody besides Harsh and the agent has read the emulator code or its decision list; Nikhil has not reviewed it. Merge commit `fe25e21`.
+- Checks run and results: on `main` after the merge, `make lint` clean and `make test` 46 passed.
+- Surprises or problems: the remote `harsh/emulator` branch still exists (not deleted). The decision list in `docs/decisions.md` (2026-11-05) is the thing an external reviewer should read if one is wanted later.
+- Handoff: next is E0 (S3) on the pilot corpus, then on main when Harsh says; baseline policies (SC-06, Nikhil's card) need the emulator, which is now on `main`.
+
+Next card: SC-06 (E0 first)
+State: S4 done (unreviewed externally); E0 in progress on branch `harsh/e0`.
+Open risks: emulator rules are untested against any real platform; no external review.
+Needs from human: say when to run E0 on the main corpus; decide who does the baseline policies.
 Do not forget: label every emulated result as emulated.
 
 ## 8. Handoff note template (end of every session)
