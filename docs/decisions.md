@@ -97,3 +97,5 @@ Rules I chose where the spec is silent:
 - `remote_call_overhead_ms` is **not used**: in our traces the Actor calls each tool directly, so there are no tool-to-tool calls. Put in `docs/limitations.md` at S7.
 - Billing rounds up to whole milliseconds. Init time of a cold start is billed (constants: `lambda_init_billing`).
 - Only a tiny synthetic trace and arrival generator exists (`emu/synthetic.py`), for tests and the speed check. E1 workloads (`workloads.yaml`) are SC-07.
+
+- 2026-11-06, review follow-up: `emu/layouts.py` gained `merged_function(fid, tools, server_memory_mb)` (memory = largest member server's, SPEC 2.4); two tests added (merged-function billing, gap after parallel calls). The mutation that survived was a real test gap, not an equivalent change.
