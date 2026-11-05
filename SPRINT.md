@@ -87,7 +87,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S0 | Repository and constants | done | SC-02 | Harsh |
 | S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 | Harsh |
 | S1 | More tasks | done by the agent on 2026-11-05 (Harsh decided not to wait) | SC-03b | Ishita (done by agent) |
-| S2 | Agent runner and trace corpus | in progress (runner approved; pilot done; main corpus waits for SC-03b tasks) | SC-04 | Harsh |
+| S2 | Agent runner and trace corpus | done | SC-04 | Harsh |
 | S3 | E0 report | todo | SC-06 | Harsh |
 | S4 | Emulator | todo | SC-05 | Nikhil |
 | S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
@@ -212,6 +212,18 @@ State: tasks ready (24); main corpus not run.
 Open risks: new long tasks may cost more than the pilot mean; Sonnet token counts may differ from Haiku.
 Needs from human: approve projected cost; tell Ishita SC-03b is done.
 Do not forget: pilot and smoke traces are not for results.
+
+### 2026-11-05, card SC-04 (main corpus), agent (Claude)
+- Done: pushed 5 commits to GitHub (`origin/main`). Ran the main corpus into `data/traces/main/`: 24 tasks, 120 Haiku traces and 48 Sonnet 5.5 traces. Wrote `data/DATA_CARD.md` (script-generated) for it; pilot card moved to `data/traces/pilot/`.
+- Checks run and results: all 218 trace lines (main, pilot, smoke) validate against `schemas/trace.schema.json`, start times monotonic, every trace has a plan (script run). Main: 158 of 168 completed, 3 apps, 492 tool calls, 175 overlapping (parallel) tool calls, 10 failures counted in the data card. Spend within cap: 0.9751 USD ledger total of 10 USD. Cap abort covered by tests (22 passed; lint clean).
+- Surprises or problems: logs-8 failed in all 5 Haiku repetitions (no tool returns WARN lines), as designed. Failure-prone report-8 made no tool calls in the run checked. The ledger `runs/spend_ledger.jsonl` is local to this machine.
+- Handoff: S2 done. Next card by order: SC-05 emulator (Nikhil's card; Harsh has said we do not wait). SC-06 (E0, policies) needs SC-05.
+
+Next card: SC-05
+State: S2 done, corpus in `data/traces/main/` (pilot and smoke not for results).
+Open risks: parallel tool calls in traces (175 of 492); the paper must state the Actor treats the plan as guidance.
+Needs from human: say who does SC-05 (agent or Nikhil); approve the plan when stated.
+Do not forget: label emulated results as emulated.
 
 ## 8. Handoff note template (end of every session)
 
