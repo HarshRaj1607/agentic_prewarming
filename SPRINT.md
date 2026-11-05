@@ -54,6 +54,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 
 ### SC-05. Emulator (Agent, about 3 h)
 - Owner: Nikhil. Branch: `nikhil/emulator`. Step: S4. Depends on: SC-02. Can run in parallel with SC-03 and SC-04.
+- NOTE for Nikhil (from Harsh, 2026-11-05): real traces contain simultaneous (parallel) tool calls (in the pilot, 26 of 118 tool calls overlap another call of the same task; see `data/DATA_CARD.md`). When the Actor asks for several independent tools in one turn, their tool steps overlap in time (same issue time, different end times). The emulator must handle several in-flight calls of one task at once (see SPEC T3 for two simultaneous calls) and must not assume one tool step at a time. Steps in a trace are sorted by start time, not by end time.
 - Done when: the S4 checks pass (tests T1 to T8, speed target).
 
 ### SC-06. E0 report and policies (Agent, about 3 h)
@@ -86,7 +87,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S0 | Repository and constants | done | SC-02 | Harsh |
 | S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 | Harsh |
 | S1 | More tasks | todo | SC-03b | Ishita |
-| S2 | Agent runner and trace corpus | in progress (runner built, 5 smoke traces done; full corpus waits for Harsh's approval of cost and prompts) | SC-04 | Harsh |
+| S2 | Agent runner and trace corpus | in progress (runner approved; pilot done; main corpus waits for SC-03b tasks) | SC-04 | Harsh |
 | S3 | E0 report | todo | SC-06 | Harsh |
 | S4 | Emulator | todo | SC-05 | Nikhil |
 | S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
@@ -187,6 +188,18 @@ State: runner done; smoke done; full corpus not run.
 Open risks: the smoke tasks were short and the plan matched the executed tools every time, so the corpus may show little drift until Ishita's harder tasks (SC-03b) exist.
 Needs from human: approve cost and prompts; say whether to wait for SC-03b tasks before the full run.
 Do not forget: the ledger `runs/spend_ledger.jsonl` is local to this machine.
+
+### 2026-11-05, card SC-04 (second part: pilot), agent (Claude)
+- Done: Harsh approved the cost and the prompts unchanged. Ran the pilot: 15 tasks x 3 repetitions on `claude-haiku-5-5` into `data/traces/pilot/` (labelled pilot, not for results). Wrote `data/DATA_CARD.md` for the pilot with a script (`python -m pwarm.agent.data_card`). Smoke traces moved to `data/traces/smoke/`. Added `--out-dir` to the runner. Logged in `docs/decisions.md` that the paper must state that the Actor treats the plan as guidance. Added the parallel-calls note for Nikhil to SC-05.
+- Checks run and results (all from the data card): 45 traces, 44 completed, 1 failed (research-3.r2, rejected by the Evaluator after 2 iterations), 118 tool calls, 0 failed tool calls, 3 apps, 4 traces with a second Planner iteration, 26 overlapping (parallel) tool calls. Spend: pilot 0.0390 USD, ledger total 0.0437 USD (includes smoke) of the 10 USD cap. Lint and tests: see the next entry if rerun.
+- Surprises or problems: none new. Note `data/DATA_CARD.md` currently describes the pilot only; the main corpus will need its own card.
+- Handoff: main corpus (5 repetitions Haiku, 2 repetitions `claude-sonnet-5-5`, into `data/traces/main/`) runs after Ishita's SC-03b tasks are merged. Show Harsh the projected cost first.
+
+Next card: SC-04 (main corpus)
+State: pilot done; main corpus not run.
+Open risks: SC-03b not merged; until then no harder tasks.
+Needs from human: merge SC-03b (or ask the agent to add the tasks); approve the projected cost.
+Do not forget: pilot traces are not for results.
 
 ## 8. Handoff note template (end of every session)
 

@@ -1,4 +1,4 @@
-"""Run tasks through the agent and append traces to data/traces/<model>__<label>.jsonl.
+"""Run tasks through the agent and append traces to <out-dir>/<model>__<label>.jsonl.
 
 Example (smoke run):
     python -m pwarm.agent.run --tasks research-1,research-2,logs-2,logs-5,report-3 --label smoke
@@ -48,7 +48,7 @@ async def main(args) -> int:
 
     budget = Budget(cap, ROOT / "runs" / "spend_ledger.jsonl")
     meter = Meter(ClaudeLLM(model_id), budget, load_prices(model_id))
-    out_path = ROOT / "data" / "traces" / f"{model_id}__{args.label}.jsonl"
+    out_path = ROOT / args.out_dir / f"{model_id}__{args.label}.jsonl"
     out_path.parent.mkdir(parents=True, exist_ok=True)
     print(f"model {model_id} | {len(tasks)} tasks x {args.reps} | cap {cap:.2f} USD, "
           f"already spent {budget.spent_usd:.4f} | out {out_path.name}")
@@ -78,6 +78,7 @@ if __name__ == "__main__":
     p.add_argument("--tasks", default="all", help="comma-separated task ids, or 'all'")
     p.add_argument("--reps", type=int, default=1)
     p.add_argument("--label", default="run", help="part of the output file name")
+    p.add_argument("--out-dir", default="data/traces", help="folder for the trace file")
     p.add_argument("--budget", type=float, help="cap in USD; default LLM_BUDGET_USD")
     p.add_argument("--max-iterations", type=int, default=2)
     try:

@@ -59,3 +59,11 @@ SPEC S0 says every `assumption` row is swept in E1, but SPEC section 3 defines t
 7. **Own `.env` loader** (strips spaces and quotes; real environment variables win). The key is read from `LLM_API_KEY`, falling back to `ANTHROPIC_API_KEY`.
 8. **Prices** are per model in `constants.yaml`, checked on the live pricing page on 2026-11-04 (Haiku 5.5 0.10 / 0.50, Sonnet 5.5 2 / 10 USD per 1M tokens). The earlier gpt-4o-mini placeholder rows are removed.
 9. **Bug found and fixed in the smoke run:** parallel tool calls were recorded in finish order, which broke monotonic start times. Steps are now sorted by start time when a trace is frozen (test added).
+
+## 2026-11-05, SC-04 approvals and corpus plan
+
+1. **Approved by Harsh:** the cost estimate and the Planner, Actor and Evaluator prompts, unchanged (`src/pwarm/agent/prompts.py`).
+2. **PAPER MUST STATE: the Actor treats the plan as guidance, not a rule.** The Actor prompt says "Treat it as a good starting guess, not a rule". So plan adherence (coverage, recall, drift) measured in E0 describes this prompt design, and would differ if the Actor were told to follow the plan strictly. The paper must state this wherever plan adherence results appear.
+3. **Corpus plan:** the current 15 tasks run on Haiku with 3 repetitions go to `data/traces/pilot/`. The pilot is for checking the pipeline and prompts, not for results. The main corpus (after Ishita's tasks, SC-03b, are merged) goes to `data/traces/main/`: 5 repetitions on `claude-haiku-5-5` and 2 on `claude-sonnet-5-5`, same tasks. Cost is shown to Harsh before that run.
+4. **Smoke traces moved** to `data/traces/smoke/` so `data/traces/` holds only labelled subfolders. Smoke traces are not for results either.
+5. **Runner option added:** `--out-dir` chooses the trace folder.
