@@ -104,7 +104,7 @@ Layout = Mapping[str, FunctionSpec]
 
 class Event(Protocol):
     t_ms: float
-    kind: Literal["PLAN_READY", "LLM_START", "LLM_END", "TOOL_CALL", "TOOL_RETURN"]
+    kind: Literal["PLAN_READY", "LLM_START", "LLM_END", "TOOL_CALL", "TOOL_RETURN", "TICK"]
     task_id: str
 
 class Prewarm: function_id: str      # start an instance now
@@ -115,6 +115,8 @@ class Policy(Protocol):
     def layout(self, tools, train) -> Layout: ...
     def on_event(self, ev: Event, view: EmuView) -> list[Prewarm]: ...
 ```
+
+A policy may set `tick_ms`; the emulator then sends it a `TICK` event every `tick_ms` milliseconds (task id empty) until the last task finishes, so `keep_warm` can ping between tasks.
 
 `EmuView` exposes only the past and present: warm and starting instances, current time, the current plan, tools already called. A test must prove a policy cannot read a future event.
 
@@ -165,7 +167,7 @@ Keep it this simple. Do not add features until the first results are in.
 | --- | --- | --- | --- |
 | E0 | Does the Actor follow the plan, and is there time to prewarm? | Analysis of the real trace corpus only | `reports/e0.md` |
 | E1 | Main comparison | 3 workloads (steady, sparse, bursty) x 8 policies x a grid of 4 cold-start values x 3 keep-alive values x 30 seeds | `reports/e1.md` |
-| E2 | Ablations on `plan_score` at mid-grid constants | A1 plan only (`a = 1`, no history); A2 history only (the `history_only` policy); A3 no drift decay; A4 no cost test (`c_ms = 0`); A5 plan noise (drop or add tools with probability 0, 0.1, 0.2, 0.4); A6 plan horizon `k` in {1, 2, 3, all}; A7 `c_ms` in {0, 50, 100, 200} | `reports/e2.md` |
+| E2 | Ablations on `plan_score` at mid-grid constants | A1 plan only (`a = 1`, no history); A2 history only (the `history_only` policy); A3 no drift decay; A4 no cost test (`c_ms = 0`); A5 plan noise (drop or add tools with probability 0, 0.1, 0.2, 0.4); A6 plan horizon `k` in {1, 2, 3, all}; A7 `c_ms` in {0, 50, 100, 200}; A8 (on `all_merged`, not `plan_score`) merged cold-start multiplier in {1.0, 1.5, 2.0} | `reports/e2.md` |
 
 Workload parameters live in `config/workloads.yaml`. The sparse workload must have mean idle gaps longer than the tested keep-alive values for part of the grid.
 

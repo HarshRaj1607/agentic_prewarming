@@ -1,0 +1,266 @@
+"""Emulator tests T1 to T8 (SPEC section 4) plus extra checks. Written before the emulator."""
+import dataclasses
+import time
+
+import pytest
+from numpy.random import PCG64, Generator
+
+from emu_helpers import (
+    CFG,
+    Oracle,
+    PrewarmAtPlan,
+    StandInPolicy,
+    Ticker,
+    build,
+    llm,
+    single_fn,
+    tool,
+)
+from pwarm.agent.trace import Plan, Step, TaskTrace
+from pwarm.emu import Arrival, FunctionSpec, NullPolicy, emulate, p95_ms, result_to_json
+from pwarm.emu.synthetic import make_traces, poisson_arrivals
+
+PLAN_STEP = llm("planner", 10)
+
+
+def run(items, policy=None, cfg=CFG, layout=None, arrival=0.0, plan_tools=("a.x",)):
+    t = build("t", items, plan_tools)
+    return emulate([Arrival("t", t, arrival)], layout or single_fn(), policy or NullPolicy(), cfg)
+
+
+# T1 single function, cold start 100 ms, exec 50 ms: first call 150 ms; second call is warm.
+def test_t1_first_call_cold_second_warm():
+    r = run([PLAN_STEP, llm("actor", 10), tool("a.x", 50), llm("actor", 100), tool("a.x", 50),
+             llm("actor", 10)])
+    assert [c.latency_ms for c in r.calls] == [150.0, 50.0]
+    assert [c.kind for c in r.calls] == ["cold", "warm"]
+
+
+# T2 a call after keep-alive expiry is cold again.
+def test_t2_expiry_makes_it_cold_again():
+    cfg = dataclasses.replace(CFG, keep_alive_s=1.0)
+    r = run([PLAN_STEP, tool("a.x", 50), ("gap", 5000), tool("a.x", 50)], cfg=cfg)
+    assert [c.kind for c in r.calls] == ["cold", "cold"]
+    assert r.cold_start_count == 2
+
+
+def test_keep_alive_boundary_is_exclusive():
+    cfg = dataclasses.replace(CFG, keep_alive_s=1.0)
+    # first call returns at 160; instance idle from 160, usable while t < 1160
+    inside = run([PLAN_STEP, tool("a.x", 50), ("gap", 999), tool("a.x", 50)], cfg=cfg)
+    outside = run([PLAN_STEP, tool("a.x", 50), ("gap", 1000), tool("a.x", 50)], cfg=cfg)
+    assert inside.calls[1].kind == "warm" and outside.calls[1].kind == "cold"
+
+
+# T3 two simultaneous calls cause two cold starts.
+def test_t3_simultaneous_calls_two_cold_starts():
+    r = run([PLAN_STEP, [tool("a.x", 50), tool("a.x", 50)]])
+    assert r.cold_start_count == 2
+    assert [c.latency_ms for c in r.calls] == [150.0, 150.0]
+
+
+# T4 two tools in one merged function, called in sequence: one cold start.
+def test_t4_merged_function_one_cold_start():
+    layout = single_fn(("a.x", "a.y"))
+    r = run([PLAN_STEP, tool("a.x", 50), tool("a.y", 50)], layout=layout)
+    assert r.cold_start_count == 1
+    assert [c.kind for c in r.calls] == ["cold", "warm"]
+
+
+def test_merged_cold_start_multiplier():
+    cfg = dataclasses.replace(CFG, merged_cold_start_multiplier=2.0)
+    merged = run([PLAN_STEP, tool("a.x", 50)], layout=single_fn(("a.x", "a.y")), cfg=cfg)
+    single = run([PLAN_STEP, tool("a.x", 50)], layout=single_fn(("a.x",)), cfg=cfg)
+    assert merged.calls[0].latency_ms == 250.0 and single.calls[0].latency_ms == 150.0
+
+
+# T5 prewarm at t=0 (plan ready): a call at or after the cold start time has no cold start;
+# an earlier call waits only the remaining time.
+def test_t5_prewarm_hides_cold_start_or_waits_remaining():
+    pol = PrewarmAtPlan("F")  # plan is ready at t=10, so the instance is ready at t=110
+    late = run([PLAN_STEP, llm("actor", 100), tool("a.x", 50)], policy=pol)  # call at 110
+    assert late.calls[0].latency_ms == 50.0 and late.calls[0].kind == "warm"
+    early = run([PLAN_STEP, llm("actor", 20), tool("a.x", 50)], policy=pol)  # call at 30
+    assert early.calls[0].latency_ms == 80.0 + 50.0  # remaining 80 ms, then exec
+    assert early.calls[0].kind == "prewarm_wait"
+    assert early.cold_start_count == 0 and early.prewarm_count == 1
+
+
+# T6 billing equals a hand-computed value.
+def test_t6_billing_hand_computed():
+    r = run([PLAN_STEP, llm("actor", 10), tool("a.x", 50)])  # one cold call, exec 50, init 100
+    fee, gbs = CFG.price_per_request_usd, CFG.price_per_gb_second_usd
+    mcp = fee + 0.5 * (150 / 1000) * gbs  # 512 MB, init + exec billed = 150 ms
+    # Actor span: LLM starts at 10, tool returns at 20 + 150 = 170 -> 160 ms at 512 MB
+    actor = fee + 0.5 * (160 / 1000) * gbs
+    assert r.mcp_cost_usd == pytest.approx(mcp, rel=1e-12)
+    assert r.actor_cost_usd == pytest.approx(actor, rel=1e-12)
+    assert r.total_cost_usd == pytest.approx(mcp + actor, rel=1e-12)
+
+
+def test_billing_prewarm_and_ping():
+    fee, gbs = CFG.price_per_request_usd, CFG.price_per_gb_second_usd
+    # prewarm starts an instance: init 100 + ping handler 5 billed; the later call is warm: exec 50
+    r = run([PLAN_STEP, llm("actor", 200), tool("a.x", 50)], policy=PrewarmAtPlan("F"))
+    assert r.mcp_cost_usd == pytest.approx(2 * fee + 0.5 * ((105 + 50) / 1000) * gbs, rel=1e-12)
+
+
+def test_prewarm_on_idle_instance_is_a_ping():
+    fee, gbs = CFG.price_per_request_usd, CFG.price_per_gb_second_usd
+    # ticks at 0, 100, 200, 300, 400: the first starts an instance (ready at 100); the other four
+    # find it idle and only refresh it. Billed: 5 requests, init 100 + five 5 ms handlers.
+    r = run([PLAN_STEP, llm("actor", 450)], policy=Ticker("F", 100.0))
+    assert r.prewarm_count == 5 and r.cold_start_count == 0
+    assert r.mcp_cost_usd == pytest.approx(5 * fee + 0.5 * ((100 + 5 * 5) / 1000) * gbs, rel=1e-12)
+
+
+# T7 same seed gives byte-identical results.
+def test_t7_same_seed_byte_identical():
+    def once(seed):
+        rng = Generator(PCG64(seed))
+        traces = make_traces(20, rng, ("a.x", "b.y"))
+        arr = poisson_arrivals(traces, 60, 500.0, rng)
+        layout = {"A": FunctionSpec("A", frozenset({"a.x"}), 128),
+                  "B": FunctionSpec("B", frozenset({"b.y"}), 256)}
+        return result_to_json(emulate(arr, layout, Ticker("A", 2000.0), CFG)).encode()
+    assert once(7) == once(7)
+    assert once(7) != once(8)
+
+
+# T8 with cold start = 0 every policy gives the same latencies.
+def test_t8_zero_cold_start_all_policies_equal():
+    cfg = dataclasses.replace(CFG, cold_start_ms=0.0)
+    rng = Generator(PCG64(3))
+    traces = make_traces(10, rng, ("a.x", "b.y"))
+    arr = poisson_arrivals(traces, 30, 400.0, rng)
+    layout = {"A": FunctionSpec("A", frozenset({"a.x"}), 128),
+              "B": FunctionSpec("B", frozenset({"b.y"}), 256)}
+    lats = [[c.latency_ms for c in emulate(arr, layout, p, cfg).calls]
+            for p in (NullPolicy(), PrewarmAtPlan("A"), Ticker("B", 1000.0), Oracle())]
+    assert all(x == lats[0] for x in lats)
+
+
+# --- extra checks ---
+
+def test_timeline_dilation_delays_later_steps():
+    seen = []
+
+    class Spy(StandInPolicy):
+        def on_event(self, ev, view):
+            if ev.kind == "LLM_START" and ev.role == "evaluator":
+                seen.append(ev.t_ms)
+            return []
+
+    # recorded: evaluator starts at 10+50 = 60 ms after planner; cold start adds 100 ms
+    run([PLAN_STEP, tool("a.x", 50), llm("evaluator", 5)], policy=Spy())
+    assert seen == [160.0]
+
+
+def test_parallel_calls_next_step_waits_for_slowest():
+    seen = []
+
+    class Spy(StandInPolicy):
+        def on_event(self, ev, view):
+            if ev.kind == "LLM_START" and ev.role == "evaluator":
+                seen.append(ev.t_ms)
+            return []
+
+    run([PLAN_STEP, [tool("a.x", 50), tool("a.x", 20)], llm("evaluator", 5)], policy=Spy())
+    assert seen == [160.0]  # both cold: 100 + 50 and 100 + 20; waits for the slower
+
+
+def test_oracle_every_call_warm_and_cost_not_reported():
+    r = run([PLAN_STEP, tool("a.x", 50)], policy=Oracle())
+    assert r.calls[0].latency_ms == 50.0
+    assert r.mcp_cost_usd is None and r.actor_cost_usd is None and r.total_cost_usd is None
+
+
+def test_tick_events_until_last_task_finishes():
+    pol = Ticker("F", 100.0)
+    run([PLAN_STEP, llm("actor", 450)], policy=pol)  # task lasts 460 ms
+    assert pol.ticks[0] == 0.0 and pol.ticks == sorted(pol.ticks)
+    assert max(pol.ticks) <= 460.0 and len(pol.ticks) == 5
+
+
+def test_tool_outside_layout_is_an_error():
+    with pytest.raises(ValueError):
+        run([PLAN_STEP, tool("zzz.unknown", 50)])
+
+
+def test_overlapping_layout_is_an_error():
+    layout = {"F": FunctionSpec("F", frozenset({"a.x"}), 128),
+              "G": FunctionSpec("G", frozenset({"a.x"}), 128)}
+    with pytest.raises(ValueError):
+        run([PLAN_STEP, tool("a.x", 50)], layout=layout)
+
+
+def test_p95_linear_interpolation():
+    r = run([PLAN_STEP, tool("a.x", 50)])
+    assert p95_ms(r) == 150.0  # one call: the percentile of a single value is that value
+
+
+def test_policy_cannot_see_the_future():
+    """The view holds no trace data: not a TaskTrace, not a Step, not a Plan, only names."""
+    leaks = []
+
+    def scan(obj, depth=0, seen=None):
+        seen = seen if seen is not None else set()
+        if id(obj) in seen or depth > 6:
+            return
+        seen.add(id(obj))
+        if isinstance(obj, (TaskTrace, Step, Plan)):
+            leaks.append(type(obj).__name__)
+        children = []
+        if hasattr(obj, "__dict__"):
+            children += list(vars(obj).values())
+        if isinstance(obj, dict):
+            children += list(obj.keys()) + list(obj.values())
+        elif isinstance(obj, (list, tuple, set, frozenset)):
+            children += list(obj)
+        for c in children:
+            scan(c, depth + 1, seen)
+
+    log = []
+
+    class Adversary(StandInPolicy):
+        def on_event(self, ev, view):
+            scan(view)
+            log.append((ev.kind, ev.t_ms, view.plan, view.called))
+            return []
+
+    # the plan lists a tool that is called only later; before PLAN_READY the plan must be hidden
+    run([PLAN_STEP, llm("actor", 10), tool("a.x", 50), llm("evaluator", 5)], policy=Adversary())
+    assert leaks == []
+    assert log[0][0] == "LLM_START" and log[0][2] is None and log[0][3] == ()  # nothing known yet
+    assert next(e for e in log if e[0] == "PLAN_READY")[2] == ("a.x",)
+    first_call = next(e for e in log if e[0] == "TOOL_CALL")
+    assert first_call[3] == ("a.x",)  # the call just issued is visible
+    last = log[-1]
+    assert last[3] == ("a.x",)  # and nothing beyond what has happened
+
+
+def test_1000_tasks_replay_under_10_seconds():
+    rng = Generator(PCG64(1))
+    traces = make_traces(50, rng, ("a.x", "b.y", "c.z"))
+    arr = poisson_arrivals(traces, 1000, 300.0, rng)
+    layout = {f: FunctionSpec(f, frozenset({t}), 128) for f, t in (("A", "a.x"), ("B", "b.y"),
+                                                                    ("C", "c.z"))}
+    t0 = time.perf_counter()
+    r = emulate(arr, layout, PrewarmAtPlan("A"), CFG)
+    elapsed = time.perf_counter() - t0
+    assert len(r.calls) > 1000
+    assert elapsed < 10.0, f"replay took {elapsed:.1f} s"
+
+
+def test_recorded_gap_is_kept_after_a_delayed_call():
+    seen = []
+
+    class Spy(StandInPolicy):
+        def on_event(self, ev, view):
+            if ev.kind == "LLM_START" and ev.role == "evaluator":
+                seen.append(ev.t_ms)
+            return []
+
+    # call returns at 10 + 150 = 160 (cold); the recorded 30 ms gap then follows
+    run([PLAN_STEP, tool("a.x", 50), ("gap", 30), llm("evaluator", 5)], policy=Spy())
+    assert seen == [190.0]

@@ -75,3 +75,25 @@ Harsh decided not to wait for Ishita and asked the agent to add the extra tasks.
 ## 2026-11-05, main corpus (SC-04 done)
 
 Main corpus run into `data/traces/main/`: 24 tasks, 5 repetitions on `claude-haiku-5-5` (120 traces) and 2 on `claude-sonnet-5-5` (48 traces), same prompts and settings. Data card for it: `data/DATA_CARD.md` (copy in `data/traces/main/`); pilot card moved to `data/traces/pilot/DATA_CARD.md`. Spend for the corpus 0.9314 USD (Haiku 0.1173, Sonnet 0.8141); ledger total 0.9751 USD of the 10 USD cap. Projection before the run was about 0.94 USD (mean-based), so it held. 10 of 168 traces failed (kept and marked); logs-8 (no tool returns WARN lines) failed in all 5 Haiku repetitions. No tool call failed; the failure-prone report-8 produced no tool calls in the run checked, so those tasks test the Actor and Evaluator more than tool errors.
+
+## 2026-11-05, SC-05 (S4) emulator, branch `harsh/emulator`
+
+Harsh approved the four result-affecting rules below and three edits.
+
+1. **Prewarm** (`Prewarm(function_id)`): if the function has an idle, unexpired instance it is a ping (refreshes keep-alive; billed request fee + `ping_handler_ms`, occupies no time). Otherwise it starts an instance (billed request fee + cold start + `ping_handler_ms`; ready after the cold start). A real call that claims an instance a prewarm is still starting waits the remaining time (kind `prewarm_wait`) and is not billed the init again. `prewarm_count` counts every prewarm action; `cold_start_count` counts only instances started by a real call. A prewarm never queues behind another starting instance: if a policy asks twice, two instances start.
+2. **TICK events** (spec gap): a policy may set `tick_ms`; the emulator sends `TICK` (empty task id) every `tick_ms` ms from the first arrival until the last task finishes. One line added to SPEC.md section 2.3 (and `TICK` in the event kinds).
+3. **Oracle** (`uses_future = True`): every call is served as warm (no cold start, no instance), billed as a warm call. **Its cost is never reported:** `mcp_cost_usd`, `actor_cost_usd` and `total_cost_usd` are `None` in its result.
+4. **Actor cost and memory sizes:** the Actor is billed at 512 MB over each iteration's Actor span (first Actor step start to last Actor step end, so LLM waits and tool waits both count) plus one request fee per iteration. **ASSUMPTION (not measured, no source): server memory sizes** calc 128, chart 200, logs 400, papers 400, rag 512 MB (the four sizes FAME used, assigned by the agent); kept in `config/apps.yaml` under `server_memory_mb`. A merged function gets the largest member's memory. Not swept in E1 (not in SPEC); state it in the paper.
+5. **A8 added to SPEC section 3** (merged cold-start multiplier 1.0, 1.5, 2.0 on `all_merged`); `constants.yaml` range for `merged_cold_start_multiplier` is now [1.0, 1.5, 2.0]; `PROJECT_BRIEF.md` says eight ablations.
+
+Rules I chose where the spec is silent:
+- Latency of a call = wait (cold start, or remaining prewarm time) + `warm_overhead_ms` + recorded exec time. T1 uses overhead 0, giving 150 ms.
+- An instance is usable while `now < idle_since + keep_alive` (the boundary instant is expired).
+- A call takes the idle instance that became idle last; else the unclaimed starting instance that is ready first; else starts a new one. No queue and no concurrency cap.
+- Timelines dilate: a step starts at the latest emulated end of the steps that had ended before it in the recording, plus the recorded gap. Parallel tool calls: the next step waits for the slowest.
+- Policies are told about a `TOOL_CALL` after the call is served (cannot warm the instance that call needs). `PLAN_READY` fires at the end of the Planner step. Events at the same instant run in creation order.
+- Events carry `role`, `iteration` and `tool` (the plan_score and history policies need them). `EmuView` is a snapshot of names and numbers only; `plan` and `called` are for the event's own task.
+- Non-grid assumptions in `EmuConfig.from_constants` take the midpoint of their range (warm overhead 12.5 ms, ping handler 5.5 ms); merged multiplier defaults to SPEC's 1.0. These are not frozen yet: `PREREG.md` will freeze them.
+- `remote_call_overhead_ms` is **not used**: in our traces the Actor calls each tool directly, so there are no tool-to-tool calls. Put in `docs/limitations.md` at S7.
+- Billing rounds up to whole milliseconds. Init time of a cold start is billed (constants: `lambda_init_billing`).
+- Only a tiny synthetic trace and arrival generator exists (`emu/synthetic.py`), for tests and the speed check. E1 workloads (`workloads.yaml`) are SC-07.

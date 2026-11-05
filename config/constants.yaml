@@ -20,13 +20,13 @@ constants:
     swept: true
     note: "AWS does not publish idle-instance lifetime."
   merged_cold_start_multiplier:
-    range: [1.0, 1.5]
+    range: [1.0, 1.5, 2.0]
     unit: ratio
     source_url: "none (assumption)"
     accessed: "2026-11-01"
     evidence: assumption
     swept: true
-    note: "SPEC 2.2: default 1.0, swept. Applied to a merged function vs a single-tool function."
+    note: "SPEC 2.2: default 1.0, swept. Applied to a merged function vs a single-tool function. A8 sweeps 1.0, 1.5, 2.0."
   warm_overhead_ms:
     range: [5, 20]
     unit: ms
