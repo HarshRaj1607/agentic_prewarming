@@ -37,3 +37,13 @@ apps:
       - {id: report-6, query: "Job durations in minutes were 12, 15, 9, 20, 14. Give summary statistics, convert the mean and the max to hours, compute the cost of the max at 18.5 dollars per hour, and draw a line chart titled 'Job durations'."}
       - {id: report-7, query: "How fast is a route of 12 km if it takes 90 minutes?"}
       - {id: report-8, query: "Convert 250 grams to miles."}
+
+# ASSUMPTION (not measured, not from a source): memory size of each tool server's function, MB.
+# Uses the four sizes FAME used (128, 200, 400, 512). Chosen by the agent with Harsh's approval on
+# 2026-11-05 so that a merged function (memory = largest member) differs from its parts.
+server_memory_mb:
+  calc: 128
+  chart: 200
+  logs: 400
+  papers: 400
+  rag: 512

@@ -89,7 +89,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S1 | More tasks | done by the agent on 2026-11-05 (Harsh decided not to wait) | SC-03b | Ishita (done by agent) |
 | S2 | Agent runner and trace corpus | done | SC-04 | Harsh |
 | S3 | E0 report | todo | SC-06 | Harsh |
-| S4 | Emulator | todo | SC-05 | Nikhil |
+| S4 | Emulator | built on branch `harsh/emulator`; awaiting Harsh's review (T1 to T8 and one trace by hand) | SC-05 | Nikhil's card, done by agent |
 | S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
 | S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
 | S7 | Results summary | todo | SC-09 | Harsh |
@@ -224,6 +224,19 @@ State: S2 done, corpus in `data/traces/main/` (pilot and smoke not for results).
 Open risks: parallel tool calls in traces (175 of 492); the paper must state the Actor treats the plan as guidance.
 Needs from human: say who does SC-05 (agent or Nikhil); approve the plan when stated.
 Do not forget: label emulated results as emulated.
+
+### 2026-11-05, card SC-05 (built, awaiting review), agent (Claude), instead of Nikhil
+- Done: emulator in `src/pwarm/emu/` on branch `harsh/emulator`: engine, types, layouts helper, tiny synthetic generator; tests T1 to T8 plus 14 extra checks in `tests/test_emulator.py`, written before the code. SPEC.md: one TICK line and ablation A8. Constants range for the merged multiplier is [1.0, 1.5, 2.0]. Memory sizes per server logged as an assumption in `config/apps.yaml` and `docs/decisions.md`. Oracle cost is never reported.
+- Checks run and results: tests failed before the code existed (import error), then all 22 emulator tests pass; full suite 44 passed, `make lint` clean. Replay of 1,000 synthetic tasks takes 0.22 s (target under 10 s). Same seed gives byte-identical output (T7). Mutation checks: breaking the keep-alive boundary, the billing of init time, and the recorded-gap rule each made a test fail. One real trace (report-3.r0, Haiku) walked through by hand: timings and costs match a hand calculation.
+- Not verified: behaviour with the real policies (SC-06); that dilation matches how a real platform queues work; any comparison with a real Lambda. Tool execution times are local, not Lambda.
+- Update 2026-11-06 (review requests): added a test for a merged function whose members have different memory sizes (bills the largest member's memory) and a test for a recorded gap after parallel calls. A mutation that waited for the last-listed instead of the slowest parallel call had survived; I first called it equivalent, which was wrong (it only looks equivalent when the gap is 0): it was a missing test, now closed and the mutant is caught. 46 tests pass, lint clean. `gh` is not installed, so the pull request is opened by hand from `https://github.com/HarshRaj1607/agentic_prewarming/pull/new/harsh/emulator`. Surprises or problems: spec gap for `keep_warm` (resolved with TICK). `remote_call_overhead_ms` is unused. Not merged to main yet.
+- Handoff: Harsh reviews T1 to T8 and the walked trace; then merge `harsh/emulator`.
+
+Next card: SC-06 (E0 report by Harsh/agent; baseline policies were Nikhil's; `plan_score` Harsh)
+State: emulator built, not merged.
+Open risks: emulator choices in `docs/decisions.md` (item list for 2026-11-05) change results; review them.
+Needs from human: review SC-05; say who does baseline policies and E0.
+Do not forget: label every emulated result as emulated.
 
 ## 8. Handoff note template (end of every session)
 

@@ -96,7 +96,7 @@ First check (E0, before anything else): do Actors follow their plans (coverage, 
 
 ## 8. Scope
 
-In scope: ReAct-style agents, real open-source MCP servers run locally, recorded traces, a deterministic emulator with swept cold-start and keep-alive constants, the eight policies above, seven ablations (`SPEC.md` section 3), a short paper.
+In scope: ReAct-style agents, real open-source MCP servers run locally, recorded traces, a deterministic emulator with swept cold-start and keep-alive constants, the eight policies above, eight ablations (`SPEC.md` section 3), a short paper.
 
 Out of scope: real AWS runs (optional later), LLM training, caching and memory summarization, multi-cloud, write-heavy tools, security.
 
