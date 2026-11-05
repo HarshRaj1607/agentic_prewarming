@@ -33,26 +33,26 @@ def build_card(folder: Path, title: str, date: str, note: str) -> str:
     llm_steps = [s for t in traces for s in t["steps"] if s["kind"] == "llm"]
     failed = [t for t in traces if not t["completed"]]
     per_tool = Counter(s["tool"] for s in tool_steps)
-    out = [f"# Data card: {title}", "", f"Folder: `{folder.as_posix()}`. Generated {date} by "
-           "`python -m pwarm.agent.data_card`; every number below is computed from the trace files.",
+    out = [f"# Data card: {title}", "", (f"Folder: `{folder.as_posix()}`. Generated {date} by "
+            "`python -m pwarm.agent.data_card`; every number below is computed from the trace files."),
            "", f"**{note}**", "", "## What this is", "",
-           "Agent traces from a Planner, Actor, Evaluator loop with real LLM calls and real calls "
-           "to five local MCP servers. Tool timings are local runs, not Lambda. The papers and "
-           "the log the tools read are synthetic (see `docs/decisions.md`). The Actor treats the "
-           "plan as guidance, not a rule. The LLM cannot be seeded, so `seed` is the repetition "
-           "index.", "", "## Counts", "", "| Item | Value |", "| --- | --- |",
+           ("Agent traces from a Planner, Actor, Evaluator loop with real LLM calls and real calls "
+            "to five local MCP servers. Tool timings are local runs, not Lambda. The papers and "
+            "the log the tools read are synthetic (see `docs/decisions.md`). The Actor treats the "
+            "plan as guidance, not a rule. The LLM cannot be seeded, so `seed` is the repetition "
+            "index."), "", "## Counts", "", "| Item | Value |", "| --- | --- |",
            f"| Model(s) | {', '.join(models)} |", f"| Traces | {len(traces)} |",
            f"| Completed | {len(traces) - len(failed)} |", f"| Failed (marked, kept) | {len(failed)} |",
            f"| Distinct tasks | {len({t['task_id'].rsplit('.r', 1)[0] for t in traces})} |",
            f"| Apps | {len(by_app)} ({', '.join(sorted(by_app))}) |",
            f"| LLM calls | {len(llm_steps)} |", f"| Tool calls | {len(tool_steps)} |",
            f"| Failed tool calls | {sum(not s['ok'] for s in tool_steps)} |",
-           f"| Traces with more than one Planner iteration | "
-           f"{sum(len(t['plans']) > 1 for t in traces)} |",
-           f"| Tool calls that overlap another call of the same task (parallel) | "
-           f"{sum(overlapping_tool_calls(t) for t in traces)} |",
-           f"| Tokens in / out | {sum(t['llm_tokens_in'] for t in traces)} / "
-           f"{sum(t['llm_tokens_out'] for t in traces)} |", "", "## Per app", "",
+           (f"| Traces with more than one Planner iteration | "
+            f"{sum(len(t['plans']) > 1 for t in traces)} |"),
+           (f"| Tool calls that overlap another call of the same task (parallel) | "
+            f"{sum(overlapping_tool_calls(t) for t in traces)} |"),
+           (f"| Tokens in / out | {sum(t['llm_tokens_in'] for t in traces)} / "
+            f"{sum(t['llm_tokens_out'] for t in traces)} |"), "", "## Per app", "",
            "| App | Traces | Completed | Tool calls |", "| --- | --- | --- | --- |"]
     for app, ts in sorted(by_app.items()):
         n_tools = sum(s["kind"] == "tool" for t in ts for s in t["steps"])
