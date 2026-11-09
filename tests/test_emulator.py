@@ -389,3 +389,10 @@ def test_scoped_function_can_be_prewarmed_by_id():
                                   ("calc.sum",)), app="report")
     r = emulate([Arrival("r", t, 0.0)], two_app_layout(), P(), CFG)
     assert r.calls[0].kind == "warm" and r.calls[0].function_id == "M_report"
+
+
+def test_merged_function_can_be_tied_to_an_app():
+    mem = {"calc": 128, "chart": 200}
+    f = merged_function("M_report", ["calc.sum", "chart.bar"], mem, app="report")
+    assert (f.app, f.memory_mb) == ("report", 200)
+    assert merged_function("M", ["calc.sum"], mem).app is None
