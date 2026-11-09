@@ -1,0 +1,113 @@
+# PREREG.md: pre-registration for E1 and E2
+
+**STATUS: DRAFT (2026-11-09). NOT FROZEN. NOT TAGGED.** Harsh has not approved it. The tag `prereg-v1` is created only after he finalises the open decisions in section 13 and says so. Nothing in E1 or E2 has been run.
+
+Everything below is emulated: recorded agent traces replayed through a deterministic emulator with assumed constants. No number here is a measured Lambda result.
+
+## 1. What this file fixes
+
+Once tagged, this file fixes the metric, the guardrail, the hypotheses, the policies and their parameters, the comparisons, the win rule, the data and the split, the workloads and the analysis. After the tag, any change goes in `docs/decisions.md` and is reported as post-hoc. Items marked **(OPEN Pn)** are not decided yet; section 13 gives options and a recommendation for each.
+
+## 2. Hypotheses (from `PROJECT_BRIEF.md` section 7)
+
+- **H1.** Plan-based prewarming (`plan_all`) lowers p95 against `all_separate`, within the cost guardrail.
+- **H2.** `plan_score` matches or beats `all_merged` without paying for merged memory. "Matches" is defined in P2.
+- **H3.** `plan_score` beats `plan_all` and `history_only`, mainly when agents drift from their plans. "Beats" means a win on both comparisons. "Mainly when agents drift" is exploratory (section 10), not part of the verdict.
+- **Exploratory, no verdict:** the advantage is largest with sparse traffic and long tool chains.
+
+## 3. Metric and guardrail
+
+- **Metric.** p95 of tool-call latency, where latency is the return time minus the issue time of each tool call as the Actor sees it (includes cold start, waiting for a starting instance, and warm overhead). Pooled over all tool calls of one replication, linear-interpolation percentile (`pwarm.emu.p95_ms`). One number per replication, policy and cell.
+- **Aggregation.** Mean over the 30 seeds of the replication p95, with a 95% percentile bootstrap CI (10,000 resamples over seeds, seed 0).
+- **Cost guardrail (OPEN P1).** Total cost = MCP function cost (including prewarm pings and billed init time) plus Actor cost, as the emulator reports it (`total_cost_usd`). A policy passes the guardrail in a cell if its mean total cost over the 30 seeds is at most 1.10 times the mean total cost of `all_separate` in the same cell. Margin 1.10 (the provisional value in SPEC 2.5) is proposed for freezing (OPEN P8); how "holds" is tested is OPEN P6. The guardrail is checked for the first-named policy of a comparison, against `all_separate`.
+- **Oracle.** `oracle` is an upper bound on latency only. Its cost is never reported (the emulator returns `None`), it is not in any comparison or guardrail, and the paper does not call it realistic.
+
+## 4. Data and split
+
+- **Corpus.** `data/traces/main/`: 24 tasks (3 apps x 8), 168 real traces (Haiku `claude-haiku-5-5`: 5 repetitions, 120 traces; `claude-sonnet-5-5`: 2 repetitions, 48 traces). Local MCP servers; tool timings are local, not Lambda; papers and the log are synthetic. The pilot and smoke traces are never used for results.
+- **Split rule (decisions D5).** By task, never by trace. Trace ids carry the repetition (`logs-1.r0`); the task is the part before `.r`. For each app, sort its 8 task ids, shuffle with `numpy.random.default_rng(0)`, take 4 for training and 4 for testing: 12 and 12 tasks. All traces of a task (both models, all repetitions) go to the task's side. The lists are in `data/splits.json`; its SHA-256 is recorded here at freeze: `TODO (filled at freeze)`.
+- **Use.** Everything fitted (the `history_only` and `plan_score` Markov model, the `fusion_rule` groups) uses training traces only. E1 and E2 replay test traces only. No parameter is tuned on the test split, and none is tuned at all: every parameter below is a fixed value.
+- **Which model's traces (OPEN P4).** Proposed: Haiku traces are the primary corpus; Sonnet traces are a secondary robustness run at the headline cell.
+- **Which traces (OPEN P7).** Proposed: all test traces, including incomplete ones (Haiku 8, Sonnet 2 of the whole corpus) and traces with no tool call (Haiku 5, Sonnet 2).
+
+## 5. Policies and parameters (8 in E1)
+
+All run on the all-separate layout (one function per tool server) unless stated. Memory sizes are an assumption (calc 128, chart 200, logs 400, papers 400, rag 512 MB), fixed and not swept.
+
+| Policy | Definition and fixed parameters | Notes |
+| --- | --- | --- |
+| `all_separate` | Does nothing | Baseline for the guardrail |
+| `all_merged` | One function per app, memory = largest member; a tool shared by two apps is duplicated, one function per app (D1) | Merged cold-start multiplier 1.0 in E1; swept 1.0, 1.5, 2.0 in A8 |
+| `fusion_rule` | Fuse tools `a`, `b` if at least half of the training traces that call either call both; transitive closure; fused memory = largest member (D2) | Fusionize-inspired, not a reproduction |
+| `keep_warm` | Ping every function every `tau_s = 0.8 x keep_alive_s` (D3) | `tau_fraction = 0.8` |
+| `history_only` | First-order Markov, Laplace add-one, top-1 prediction; acts at `PLAN_READY` and every Actor `LLM_START`; skips a function already warm or starting (D4, D6) | Simplified stand-in for SpecBox-style prediction |
+| `plan_all` | At `PLAN_READY`, prewarm each planned function once, skipping warm or starting ones (D6) | |
+| `plan_score` | SPEC 2.4 as written: `k = 3`, `a0 = 0.8`, `drift_decay = 0.5`, `a_min = 0.2`, `c_ms = 100` | Same Markov model as `history_only` |
+| `oracle` | Every call served warm; `uses_future = True` | Latency upper bound only |
+
+`plan_score` treats a repeat of a planned tool beyond its planned count as drift, as SPEC says. The Actor treats the plan as guidance, not a rule; the paper states this.
+
+## 6. Constants
+
+- **Grid.** Cold start {100, 300, 1000, 3000} ms; keep-alive {60, 300, 900} s: 12 cells per workload.
+- **Other assumptions, fixed at the midpoint of their range in E1:** warm overhead 12.5 ms (range 5 to 20), ping handler 5.5 ms (range 1 to 10). `remote_call_overhead_ms` is not used by the emulator (the Actor calls each tool directly); this is a limitation. Prices, region and init-billing rule as in `config/constants.yaml` at the tagged commit.
+- **Sensitivity table (secondary).** At the headline cell (P3), rerun the primary comparisons with warm overhead 5 and 20 ms and ping handler 1 and 10 ms, one change at a time. Reported as a table. It does not change any verdict.
+
+## 7. Workloads (OPEN P5)
+
+One replication = one seed = 200 task arrivals drawn with replacement from the test traces, with arrival times from the workload. The same seed gives the same arrivals for every policy (paired). Proposed values (assumptions, not measured; the corpus median task takes about 7 s for Haiku):
+
+| Workload | Arrival process |
+| --- | --- |
+| steady | Poisson, mean gap 20 s |
+| sparse | Poisson, mean gap 600 s (longer than keep-alive 60 and 300 s, shorter than 900 s) |
+| bursty | Bursts of 10 tasks, gaps inside a burst exponential with mean 1 s, gaps between bursts exponential with mean 300 s |
+
+No warm-up period is discarded: the start of a replication, with every function cold, is part of the system. Values go in `config/workloads.yaml` at the freeze.
+
+## 8. E1 design
+
+3 workloads x 8 policies x 4 cold starts x 3 keep-alives x 30 seeds (seeds 0 to 29) = 8,640 runs. A rerun gives identical hashes. Each run is labelled emulated.
+
+## 9. Statistics and win rule
+
+- **Paired difference.** For a comparison "A vs B" in one cell: per seed, `d_s = p95(A, s) - p95(B, s)`. Report the mean of `d_s` with a 95% percentile bootstrap CI over seeds (10,000 resamples, seed 0). Relative reduction = `-mean(d_s) / mean(p95(B))`.
+- **Win (SPEC 2.6).** A beats B in a cell if (1) the CI of `d_s` is entirely below zero, (2) the relative reduction is at least 5%, and (3) A passes the cost guardrail in that cell. Otherwise "no clear difference". A significant loss is a CI entirely above zero with a relative increase of at least 5%.
+- **Primary comparisons (SPEC 2.6):** `plan_all` vs `all_separate` (H1); `plan_score` vs `all_merged` (H2); `plan_score` vs `plan_all` and `plan_score` vs `history_only` (H3).
+- **Verdict per hypothesis (OPEN P2, P3).** Proposed: the verdict uses the headline cell of each workload (cold start 300 ms, keep-alive 300 s). A hypothesis is supported if its comparison(s) win in at least 2 of the 3 workloads at their headline cells. The other 33 cells per workload are reported in full as a map of where the effect holds and do not enter the verdict. 12 headline tests (4 comparisons x 3 workloads), no multiplicity correction; the 5% effect threshold is the practical guard.
+- **H2 "matches".** Proposed (P2): at a headline cell, H2 holds if `plan_score` beats `all_merged`, or if it is non-inferior (the upper end of the CI of the relative difference is below +5%) and its mean total cost is no higher than `all_merged`'s.
+- **H3 "beats".** Both comparisons must win at the same headline cell.
+
+## 10. E2 ablations and exploratory analyses
+
+- **E2** runs on `plan_score` at mid-grid constants = the headline cell (P3), all 3 workloads, 30 seeds: A1 plan only (`a0 = 1`, `drift_decay = 1`); A2 `history_only`; A3 `drift_decay = 1`; A4 `c_ms = 0`; A5 plan noise (drop or add tools with probability 0, 0.1, 0.2, 0.4, applied to the plan only, with a fixed seed per replication); A6 `k` in {1, 2, 3, all}; A7 `c_ms` in {0, 50, 100, 200}; A8 `all_merged` multiplier {1.0, 1.5, 2.0}. Ablations are descriptive: no win rule, same paired-difference reporting against `plan_score`.
+- **Drift split (exploratory, for H3's "mainly when agents drift").** A trace is a drift trace if at least one of its calls is not covered under the multiset rule (E0's definition). Report the p95 of the calls of drift traces and of non-drift traces separately, per replication. No verdict.
+- **Long chains and traffic (exploratory).** Long trace = at least 4 tool calls (corpus median is 2). Report the p95 of the calls of long traces, and the effect by workload. No verdict.
+- **Model robustness (secondary, P4).** The headline comparisons on the Sonnet traces. No verdict.
+
+## 11. Stated in advance, so they are not read as surprises
+
+- At a 100 ms cold start `plan_score` never prewarms: `p` is at most 1, so `p x 100 > 100` never holds with `c_ms = 100` (`docs/decisions.md`, 2026-11-09). There it behaves like `all_separate`, so H3 is not expected to hold at that cell. This follows SPEC and is not a bug.
+- `all_merged` has a cheaper layout for chains but a larger function and a possible multiplier (A8); any cost excess is reported, not hidden.
+- Deviations from the cited systems (`fusion_rule`, `history_only`) are stated in the paper.
+
+## 12. Disclosures: what was seen before this draft
+
+- E0 (`reports/e0.md`) used all 24 tasks, test tasks included. It is descriptive and tunes nothing. The `lead_llm` measure was added after seeing the pilot (post-hoc, `docs/decisions.md` 2026-11-06).
+- Two real traces (research-1.r0, logs-8.r1) were walked through `plan_score` for code review, emulated, with a leave-one-task-out training set. No E1 or E2 number has been seen. Whether those two tasks are in the test split is not checked here.
+- Plan adherence from E0 (coverage 0.986 by set, 0.894 by multiset) motivates H3's drift wording; it was seen before this draft.
+
+## 13. Open decisions (Harsh to choose; none is final)
+
+| Id | Question | Options | Recommendation |
+| --- | --- | --- | --- |
+| P1 | Which cost to compare in the guardrail | (a) total = MCP + Actor (SPEC 2.5); (b) MCP only | (a). Actor cost falls when cold starts are hidden, and SPEC defines task cost as total |
+| P2 | How a hypothesis gets its verdict, and what "matches" means for H2 | Verdict: (a) headline cell per workload, supported if it wins in at least 2 of 3 workloads; (b) whole grid, supported if wins in at least half of 36 cells and no significant loss; (c) counts only, no verdict. "Matches": (i) strict win only; (ii) win, or non-inferior within 5% and not costlier | Verdict (a): one pre-declared cell per workload avoids testing 36 cells; the grid stays as a map. "Matches" (ii): H2's wording says "matches or beats", and (i) would turn "matches" into "beats" |
+| P3 | The headline and mid-grid cell (SPEC says "mid-grid" without a value) | (a) cold 300 ms, keep-alive 300 s; (b) cold 1000 ms, keep-alive 300 s | (a). It is the harder case for prewarming (smaller cold start, less to hide), and E2's A7 (`c_ms` 0 to 200) is informative there: at 300 ms a planned function can fail `c_ms = 200` after a drift (trust 0.4 gives 120 ms), at 1000 ms it cannot (400 ms). Choosing it before results avoids picking the cell that flatters us. Keep-alive 300 s is the middle of the grid either way |
+| P4 | Which model's traces E1 replays | (a) Haiku only; (b) Sonnet only; (c) both pooled; (d) Haiku primary, Sonnet secondary robustness at the headline cell | (d). Haiku has 5 repetitions (120 traces) against Sonnet's 2 (48), and the pooled mix of 5:2 would be an artefact of how many repetitions we ran. E0 shows the two differ in drift (multiset coverage 0.866 Haiku, 0.965 Sonnet), so a second look matters. Fit each run on its own model's training traces; Sonnet's training set is thin (24 traces), stated as a limitation |
+| P5 | Workload parameters and size (SPEC names the three types, gives no values) | Values in section 7; tasks per replication 100, 200 or 500 | Section 7 values and 200 tasks. They are assumptions; the sparse gap is chosen to straddle the keep-alive grid as SPEC requires. Emulation is cheap (100 tasks took 0.05 s on this machine, one local measurement), so 8,640 runs are minutes, not hours |
+| P6 | How the guardrail "holds" | (a) point estimate: mean total cost ratio at most 1.10 per cell; (b) the upper end of a bootstrap CI of the paired cost ratio at most 1.10 | (a), matching SPEC's wording; the CI of the ratio is reported alongside |
+| P7 | Which test traces are replayed | (a) all, including incomplete and no-call traces; (b) completed only | (a). Dropping failed or no-call traces keeps only easy tasks and flatters every policy. The same traces enter training |
+| P8 | Guardrail margin | (a) 1.10 (SPEC's provisional value); (b) 1.05; (c) 1.20 | (a). SPEC gives it and nothing in the project argues for another; changing it after E1 is not allowed once frozen |
+
+After Harsh's choices: fill the TODO, write `config/workloads.yaml` and the SHA-256 of `data/splits.json`, remove the DRAFT banner, commit, and only then tag `prereg-v1`.
