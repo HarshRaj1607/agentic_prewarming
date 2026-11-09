@@ -79,3 +79,10 @@ def test_tie_goes_to_the_smaller_name_not_the_shorter_or_longer_one():
     assert m.top(START) == "a.x"
     m = MarkovModel.fit([], ["a.xx", "b.y"])
     assert m.top(START) == "a.xx"
+
+
+def test_a_trace_with_no_tool_calls_adds_nothing():
+    # Real corpus: report-8 made no calls. It must not break the fit or change any probability.
+    with_empty = MarkovModel.fit([*TRAIN, trace()], TOOLS)
+    without = MarkovModel.fit(TRAIN, TOOLS)
+    assert all(with_empty.prob(s, t) == without.prob(s, t) for s in [START, *TOOLS] for t in TOOLS)
