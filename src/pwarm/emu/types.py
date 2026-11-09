@@ -15,9 +15,12 @@ CONSTANTS = Path(__file__).resolve().parents[3] / "config" / "constants.yaml"
 
 @dataclass(frozen=True)
 class FunctionSpec:
+    """app is None for a function shared by all apps. A function with an app serves only the
+    tasks of that app, so a tool used by two apps can sit in one function per app (all_merged)."""
     id: str
     tools: frozenset[str]
     memory_mb: int
+    app: str | None = None
 
 
 Layout = Mapping[str, FunctionSpec]
@@ -53,7 +56,7 @@ class EmuView:
     plan: tuple[str, ...] | None        # latest plan of this task, None before PLAN_READY
     called: tuple[str, ...]             # tools this task has already called, in order
     cold_start_ms: Mapping[str, float]  # per function
-    function_of: Mapping[str, str]      # tool -> function id
+    function_of: Mapping[str, str]      # tool -> function id, for the app of this task (TICK: unscoped functions only)
 
 
 class Policy(Protocol):

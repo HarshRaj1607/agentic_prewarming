@@ -11,7 +11,9 @@ def all_separate_layout(tools: list[str], server_memory_mb: dict[str, int]) -> L
             for s, ts in sorted(by_server.items())}
 
 
-def merged_function(fid: str, tools: list[str], server_memory_mb: dict[str, int]) -> FunctionSpec:
-    """One function holding several tools. Memory is the largest member server's (SPEC 2.4)."""
+def merged_function(fid: str, tools: list[str], server_memory_mb: dict[str, int],
+                    app: str | None = None) -> FunctionSpec:
+    """One function holding several tools. Memory is the largest member server's (SPEC 2.4).
+    Pass app to tie it to one application (all_merged keeps one function per app)."""
     return FunctionSpec(fid, frozenset(tools),
-                        max(server_memory_mb[t.split(".", 1)[0]] for t in tools))
+                        max(server_memory_mb[t.split(".", 1)[0]] for t in tools), app)

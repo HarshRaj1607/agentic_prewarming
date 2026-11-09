@@ -85,7 +85,7 @@ class TaskTrace:
 
 ### 2.2 Emulator model
 
-- A function has an id, a set of tools and a memory size. A layout maps function ids to functions. Every tool belongs to exactly one function.
+- A function has an id, a set of tools and a memory size. A layout maps function ids to functions. Every tool belongs to exactly one function. A function may be tied to one application (`app`); it then serves only that application's tasks, and a tool used by two applications may sit in one such function per application (used by `all_merged`). For a given application, each tool still belongs to exactly one function.
 - An instance serves one request at a time. A call takes an idle warm instance if one exists, else starts a new one (cold start) and runs after it is ready. Idle instances are removed after `keep_alive_s`.
 - Cold start duration comes from `config/constants.yaml` (swept). A merged function's cold start is the single-tool cold start times `merged_cold_start_multiplier` (default 1.0, swept).
 - A prewarm starts an instance without running a tool. If a real call arrives while it is still starting, the call waits the remaining time, and that wait counts as latency.
@@ -98,7 +98,7 @@ class TaskTrace:
 ```python
 @dataclass(frozen=True)
 class FunctionSpec:
-    id: str; tools: frozenset[str]; memory_mb: int
+    id: str; tools: frozenset[str]; memory_mb: int; app: str | None = None
 
 Layout = Mapping[str, FunctionSpec]
 
@@ -127,7 +127,7 @@ All use the all-separate layout (one function per tool server) unless stated.
 | Id | What it does |
 | --- | --- |
 | `all_separate` | Nothing. FAME default |
-| `all_merged` | One function per application, memory = largest member. FAME consolidated |
+| `all_merged` | One function per application, memory = largest member. FAME consolidated. A tool shared by two applications (calc and chart tools in logs and report) is duplicated: each application gets its own function holding it, with `FunctionSpec.app` set |
 | `fusion_rule` | Fuse tools that appear in the same chain in at least half of training tasks (Fusionize-inspired; document the deviation) |
 | `keep_warm` | Ping each function every `tau_s` seconds (swept) |
 | `history_only` | Prewarm from past traces only: predict the next tool with a first-order Markov model fitted on training traces. A simplified stand-in for SpecBox-style prediction; not a reproduction |

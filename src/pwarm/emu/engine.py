@@ -77,12 +77,7 @@ class Emulator:
     def __init__(self, arrivals, layout: Layout, policy: Policy, config: EmuConfig):
         self.policy, self.cfg = policy, config
         self.layout = layout
-        self.fn_of: dict[str, str] = {}
-        for fid, spec in layout.items():
-            for t in spec.tools:
-                if t in self.fn_of:
-                    raise ValueError(f"tool {t} belongs to two functions")
-                self.fn_of[t] = fid
+        self.fn_of = self.build_routing(layout, {a.trace.app for a in arrivals})
         self.cold_ms = {fid: config.cold_start_ms * (config.merged_cold_start_multiplier
                                                        if len(spec.tools) > 1 else 1.0)
                         for fid, spec in layout.items()}
@@ -104,6 +99,28 @@ class Emulator:
                                                                        build_graph(a.trace))
             self.tasks.append(TaskState(a, g))
         self.unfinished = len(self.tasks)
+
+    @staticmethod
+    def build_routing(layout: Layout, apps) -> dict[str | None, dict[str, str]]:
+        """Per app, which function serves each tool. Key None holds the unscoped functions
+        (the TICK view). A tool may be in several functions only if each is for a different app."""
+        shared: dict[str, str] = {}
+        scoped: dict[str, dict[str, str]] = {}
+        for fid, spec in layout.items():
+            table = shared if spec.app is None else scoped.setdefault(spec.app, {})
+            for t in spec.tools:
+                if t in table:
+                    raise ValueError(f"tool {t} belongs to two functions")
+                table[t] = fid
+        routing = {None: shared}
+        for app in apps | set(scoped):
+            table = dict(scoped.get(app, {}))
+            for t, fid in shared.items():
+                if t in table:  # also in an unscoped function: ambiguous
+                    raise ValueError(f"tool {t} belongs to two functions")
+                table[t] = fid
+            routing[app] = table
+        return routing
 
     # --- event queue ---
     def push(self, t, kind, ti=-1, si=-1):
@@ -141,7 +158,7 @@ class Emulator:
             self.push(t + dur, "end", ti, si)
             self.notify(Event(t, "LLM_START", task_id, step.role, step.iteration), st, t)
             return
-        ret = self.serve_call(task_id, step.tool, t, dur)
+        ret = self.serve_call(task_id, st.arrival.trace.app, step.tool, t, dur)
         st.called.append(step.tool)
         self.push(ret, "end", ti, si)
         self.notify(Event(t, "TOOL_CALL", task_id, step.role, step.iteration, step.tool), st, t)
@@ -193,11 +210,11 @@ class Emulator:
         self.mcp_cost += (self.cfg.price_per_request_usd
                           + gb * (ceil_ms(billed_ms) / 1000.0) * self.cfg.price_per_gb_second_usd)
 
-    def serve_call(self, task_id, tool, t, exec_ms) -> float:
+    def serve_call(self, task_id, app, tool, t, exec_ms) -> float:
         """Serve one tool call issued at t. Returns the return time."""
-        fid = self.fn_of.get(tool)
+        fid = self.fn_of[app].get(tool)
         if fid is None:
-            raise ValueError(f"tool {tool} is not in any function of the layout")
+            raise ValueError(f"tool {tool} is not in any function of the layout for app {app}")
         wait, billed, kind = 0.0, exec_ms, "warm"
         if not self.oracle:
             self.purge(fid, t)
@@ -247,7 +264,8 @@ class Emulator:
                 starting.add(fid)
         return EmuView(t, frozenset(warm), frozenset(starting),
                        st.plan if st else None, tuple(st.called) if st else (),
-                       MappingProxyType(self.cold_ms), MappingProxyType(self.fn_of))
+                       MappingProxyType(self.cold_ms),
+                       MappingProxyType(self.fn_of[st.arrival.trace.app if st else None]))
 
     def notify(self, ev, st, t):
         for action in self.policy.on_event(ev, self.view(st, t)) or []:
