@@ -292,6 +292,11 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Not verified: `config/workloads.yaml` does not exist; the workload values are proposals. The emulator speed (100 tasks in 0.05 s) is one local measurement with `all_separate`. It is not checked which tasks the split puts in the test set (the split does not exist yet).
 - Handoff: Harsh answers P1 to P8 (or says "go on all recommendations"). Then: fill the SHA-256 of `data/splits.json` (needs Nikhil's NK-01), write `config/workloads.yaml`, remove the DRAFT banner, commit, tag `prereg-v1`. Do not tag before he says.
 
+### 2026-11-10, card SC-07 (first half, `PREREG.md` draft updated), agent (Claude), branch `harsh/prereg`
+- Done: P1 to P8 recorded as decided; guardrail text says the MCP-only cost ratio is reported beside total cost and that the total-cost guardrail is weak (Actor cost is 10 to 28 times MCP cost, emulated); task-level cluster bootstrap added to section 9; `config/workloads.yaml`, `src/pwarm/emu/workloads.py` (6 tests) and `scripts/cold_share.py` written; baseline cold share at the headline cell (emulated, `all_separate` only): steady 6.8%, sparse 63.5%, bursty 15.3%; new open decision P9 (steady is marginal).
+- Not verified: cold share was computed on all 24 tasks, not the test split (it does not exist); the bootstrap is described, not implemented; the splits hash is still a TODO (waits for NK-01); the arrival values are assumptions.
+- Handoff: Harsh answers P9. After NK-01 is merged: fill the hash, recompute the cold share on the test split, remove the DRAFT banner, commit. Do not tag `prereg-v1` until Harsh says so.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
