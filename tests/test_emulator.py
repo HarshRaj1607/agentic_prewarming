@@ -17,7 +17,7 @@ from emu_helpers import (
     tool,
 )
 from pwarm.agent.trace import Plan, Step, TaskTrace
-from pwarm.emu import Arrival, FunctionSpec, NullPolicy, emulate, p95_ms, result_to_json
+from pwarm.emu import Arrival, FunctionSpec, NullPolicy, Prewarm, emulate, p95_ms, result_to_json
 from pwarm.emu.layouts import merged_function
 from pwarm.emu.synthetic import make_traces, poisson_arrivals
 
@@ -302,3 +302,90 @@ def test_merged_function_with_different_member_memory_bills_the_largest():
     assert s.mcp_cost_usd == pytest.approx(
         2 * fee + 0.125 * 0.150 * gbs + 0.5 * 0.130 * gbs, rel=1e-12)
     assert merged["M"].memory_mb > separate["calc"].memory_mb  # the merge raised calc's memory
+
+
+# --- app-scoped functions (all_merged with a tool shared by two apps) ---
+
+def app_trace(task_id, app, tool_name):
+    return dataclasses.replace(build(task_id, [PLAN_STEP, tool(tool_name, 50)], (tool_name,)), app=app)
+
+
+def two_app_layout():
+    """calc.sum is in both apps, so each app has its own merged function holding it."""
+    return {"M_logs": FunctionSpec("M_logs", frozenset({"calc.sum", "logs.parse"}), 400, app="logs"),
+            "M_report": FunctionSpec("M_report", frozenset({"calc.sum", "chart.bar"}), 200,
+                                     app="report")}
+
+
+def test_shared_tool_is_routed_by_the_task_app():
+    arrivals = [Arrival("l", app_trace("l", "logs", "calc.sum"), 0.0),
+                Arrival("r", app_trace("r", "report", "calc.sum"), 1000.0)]
+    r = emulate(arrivals, two_app_layout(), NullPolicy(), CFG)
+    by_task = {c.task_id: c for c in r.calls}
+    assert by_task["l"].function_id == "M_logs"
+    assert by_task["r"].function_id == "M_report"
+
+
+def test_apps_do_not_share_instances():
+    # The report call comes inside keep-alive of the logs call, but it is another function: cold.
+    arrivals = [Arrival("l", app_trace("l", "logs", "calc.sum"), 0.0),
+                Arrival("r", app_trace("r", "report", "calc.sum"), 1000.0)]
+    r = emulate(arrivals, two_app_layout(), NullPolicy(), CFG)
+    assert [c.kind for c in r.calls] == ["cold", "cold"]
+    assert r.cold_start_count == 2
+
+
+def test_same_app_still_shares_the_instance():
+    arrivals = [Arrival("l1", app_trace("l1", "logs", "calc.sum"), 0.0),
+                Arrival("l2", app_trace("l2", "logs", "calc.sum"), 1000.0)]
+    r = emulate(arrivals, two_app_layout(), NullPolicy(), CFG)
+    assert [c.kind for c in r.calls] == ["cold", "warm"]
+
+
+def test_task_of_an_app_without_the_tool_is_an_error():
+    arrivals = [Arrival("r", app_trace("r", "report", "logs.parse"), 0.0)]  # not in M_report
+    with pytest.raises(ValueError):
+        emulate(arrivals, two_app_layout(), NullPolicy(), CFG)
+
+
+def test_scoped_and_unscoped_overlap_is_an_error():
+    layout = {"S": FunctionSpec("S", frozenset({"calc.sum"}), 128),
+              "M": FunctionSpec("M", frozenset({"calc.sum"}), 128, app="logs")}
+    with pytest.raises(ValueError):
+        emulate([Arrival("l", app_trace("l", "logs", "calc.sum"), 0.0)], layout, NullPolicy(), CFG)
+
+
+def test_two_scoped_functions_of_one_app_may_not_share_a_tool():
+    layout = {"M1": FunctionSpec("M1", frozenset({"calc.sum"}), 128, app="logs"),
+              "M2": FunctionSpec("M2", frozenset({"calc.sum"}), 128, app="logs")}
+    with pytest.raises(ValueError):
+        emulate([Arrival("l", app_trace("l", "logs", "calc.sum"), 0.0)], layout, NullPolicy(), CFG)
+
+
+def test_policy_view_maps_tools_for_the_task_app_only():
+    class Spy(StandInPolicy):
+        def __init__(self):
+            self.seen = {}
+
+        def on_event(self, ev, view):
+            if ev.kind == "PLAN_READY":
+                self.seen[ev.task_id] = dict(view.function_of)
+            return []
+
+    spy = Spy()
+    arrivals = [Arrival("l", app_trace("l", "logs", "calc.sum"), 0.0),
+                Arrival("r", app_trace("r", "report", "calc.sum"), 1000.0)]
+    emulate(arrivals, two_app_layout(), spy, CFG)
+    assert spy.seen["l"] == {"calc.sum": "M_logs", "logs.parse": "M_logs"}
+    assert spy.seen["r"] == {"calc.sum": "M_report", "chart.bar": "M_report"}
+
+
+def test_scoped_function_can_be_prewarmed_by_id():
+    class P(StandInPolicy):
+        def on_event(self, ev, view):
+            return [Prewarm("M_report")] if ev.kind == "PLAN_READY" else []
+
+    t = dataclasses.replace(build("r", [PLAN_STEP, ("gap", 200), tool("calc.sum", 50)],
+                                  ("calc.sum",)), app="report")
+    r = emulate([Arrival("r", t, 0.0)], two_app_layout(), P(), CFG)
+    assert r.calls[0].kind == "warm" and r.calls[0].function_id == "M_report"
