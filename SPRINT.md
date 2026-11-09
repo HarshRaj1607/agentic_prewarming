@@ -88,7 +88,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 | Harsh |
 | S1 | More tasks | done by the agent on 2026-11-05 (Harsh decided not to wait) | SC-03b | Ishita (done by agent) |
 | S2 | Agent runner and trace corpus | done | SC-04 | Harsh |
-| S3 | E0 report | todo | SC-06 | Harsh |
+| S3 | E0 report | done, report written (`reports/e0.md`); Harsh to read it and note concerns in the log | SC-06 | Harsh |
 | S4 | Emulator | done, merged to `main` locally on 2026-11-06 without an external review (no pull request; Nikhil did not review it) | SC-05 | Nikhil's card, done by agent |
 | S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
 | S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
@@ -249,6 +249,31 @@ State: S4 done (unreviewed externally); E0 in progress on branch `harsh/e0`.
 Open risks: emulator rules are untested against any real platform; no external review.
 Needs from human: say when to run E0 on the main corpus; decide who does the baseline policies.
 Do not forget: label every emulated result as emulated.
+
+### 2026-11-06, card SC-06 (E0 part), agent (Claude), branch `harsh/e0`
+- Done: `python -m pwarm.analysis.e0` (plan adherence and lead times with task-level bootstrap CIs), `analysis/stats.py` (bootstrap), `load_traces` in `agent/trace.py`, tests. Ran it on the pilot: `reports/e0_pilot.md`, labelled PILOT, not for results. Decisions logged in `docs/decisions.md` (2026-11-06, E0): `lead_llm` added after seeing the pilot; set-membership coverage is the headline with SPEC thresholds unchanged, multiset coverage and recall alongside as the drift diagnostic.
+- Checks run and results: `make lint` clean, `make test` 64 passed (13 new E0 tests, 5 for the bootstrap). Rerun of the pilot report gives an identical file hash. Mutation checks on the metrics: 3 of 4 broken versions caught at first; the fourth (first plan chosen as the last iteration) survived, was a missing test, and is now caught.
+- Pilot readings (pilot only, not results): set coverage 1.000, multiset coverage 0.915, recall (set) 0.946, `lead_prev` share above 650 ms 0.000, `lead_llm` share above 650 ms 1.000.
+- Not verified: anything on the main corpus; the lead-time reading on Sonnet traces.
+- Handoff: run the same script on `data/traces/main/` when Harsh says, writing `reports/e0.md`; Harsh reads it and notes concerns here. Branch `harsh/e0` is committed locally, not pushed or merged.
+
+Next card: SC-06 (E0 on main, then policies)
+State: E0 script done, pilot only.
+Open risks: `lead_llm` was added after seeing the pilot; the main run could reveal more.
+Needs from human: the go to run E0 on main; who does the baseline policies.
+Do not forget: label emulated results as emulated; E0 is not emulated, it is analysis of real traces.
+
+### 2026-11-06, card SC-06 (E0 on the main corpus), agent (Claude), branch `harsh/e0`
+- Done: ran `python -m pwarm.analysis.e0` on `data/traces/main/` (168 traces: 120 Haiku, 48 Sonnet 5.5; 24 tasks; 492 tool calls) into `reports/e0.md`. Rerun gives an identical file hash. Pilot report stays as `reports/e0_pilot.md` (not for results).
+- Checks run and results (all from the report): coverage by set membership 0.986 [0.959, 1.000], which the SPEC guide reads as a strong signal (at least 0.80); multiset coverage 0.894 [0.815, 0.973], so 52 of 492 calls repeat a planned tool beyond the planned count or call an unplanned tool; recall (set) 0.881; first_tool_match 0.981. Drift sits in the research app (multiset coverage 0.810) and in two failure-prone tasks (logs-8 set coverage 0.615, research-8 0.920 set / 0.520 multiset). By model: Haiku multiset coverage 0.866, Sonnet 0.965; Sonnet recall is lower (0.855 vs 0.892). `lead_llm` share above the grid median (650 ms) is 1.000 (median 1,376 ms); above 1,000 ms 0.921; above 3,000 ms 0.014. Literal `lead_prev` is about 0 (share 0.000), `lead_llm` is the one used for the 50% test (decision logged).
+- Not verified: the report was not hand-checked beyond the unit tests and the pilot spot check. The pooled numbers are dominated by Haiku (351 of 492 calls). report-8 made no calls, so it is outside the denominators (23 of 24 tasks).
+- Handoff: Harsh reads `reports/e0.md` (SC-06 says he notes any concern here). Branch `harsh/e0` pushed, not merged into `main`.
+
+Next card: SC-06 (policies, S5)
+State: S3 done; S4 done and merged; S5 not started.
+Open risks: `lead_llm` was added after seeing the pilot; coverage may be driven by Haiku.
+Needs from human: read `reports/e0.md`; approve the policies plan; merge `harsh/e0` when ready.
+Do not forget: E0 is analysis of real traces, not emulated; label emulated results as emulated.
 
 ## 8. Handoff note template (end of every session)
 
