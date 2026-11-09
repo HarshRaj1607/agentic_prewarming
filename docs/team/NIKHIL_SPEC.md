@@ -64,7 +64,7 @@ Branch `nikhil/policies-keepwarm`.
 
 ### NK-05. `history_only` (about 2.5 h)
 Branch `nikhil/policies-history`.
-- Decisions D4 and D6. A first-order Markov model of the next tool, fitted on training traces only; the start token covers the first call.
+- Decisions D4 and D6. A first-order Markov model of the next tool, fitted on training traces only; the start token covers the first call. **Do not write the model.** It exists: `src/pwarm/policies/markov.py` (`MarkovModel.fit(train_traces, tools)`, `.prob(last, nxt)`, `.top(last)`, and the `START` token), shared with `plan_score` so ablation A2 uses the same smoothing. Fit it inside `layout(tools, train)`, where `train` holds the training traces only. Your policy only decides when to prewarm (D4, D6). It is already on `main`. Do not replace `src/pwarm/policies/__init__.py`.
 - It is a simplified stand-in for SpecBox-style prediction. Say so in the log.
 - Done when: a test with a tiny training set checks the prediction table by hand, and a test confirms test-split ids are never used in fitting.
 
