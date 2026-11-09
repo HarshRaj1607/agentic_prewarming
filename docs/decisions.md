@@ -121,3 +121,5 @@ SC-06 step S5 (baseline policies and the split) is Nikhil's (cards NK-01 to NK-0
 Added by the agent, awaiting Harsh's confirmation (D6): `plan_all` and `history_only` skip a function that already has a warm or starting instance, the rule SPEC gives `plan_score`, so the three plan/history policies differ in what they predict, not in how they act.
 
 - 2026-11-09, D6 approved by Harsh: `plan_all` and `history_only` skip a function that already has a warm or starting instance (the rule SPEC gives `plan_score`), and `plan_all` prewarms each function at most once per `PLAN_READY`. No longer awaiting confirmation.
+
+- 2026-11-09, Markov model shared: Harsh chose option A. `src/pwarm/policies/markov.py` (branch `harsh/markov`) holds the one first-order Markov model (Laplace add-one smoothing over the full tool vocabulary, START token for the first call, failed calls counted, ties to the smaller tool name), used by `plan_score` (`hist(f)`) and by Nikhil's `history_only` (NK-05, which imports it), so ablation A2 and `plan_score` smooth identically. Alternative: Nikhil writes his own, which risks two definitions.
