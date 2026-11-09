@@ -33,7 +33,8 @@ class MarkovModel:
             for t in seq:
                 if t not in known:
                     raise ValueError(f"tool {t} in a training trace is not in the vocabulary")
-            for last, nxt in zip([START, *seq[:-1]], seq, strict=True):
+            # pairs (previous, next); the list of previous tools is one longer on purpose
+            for last, nxt in zip([START, *seq], seq, strict=False):
                 pairs[(last, nxt)] += 1
         return cls(tools, pairs)
 
