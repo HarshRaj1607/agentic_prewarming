@@ -1,0 +1,19 @@
+# Workloads for E1 and E2 (PREREG.md section 7). DRAFT until prereg-v1 is tagged.
+# Every value here is an assumption, not a measurement. Gaps are mean seconds between arrivals.
+# One replication = one seed = tasks_per_replication arrivals, drawn with replacement from the
+# replayed traces. The same seed gives the same arrivals for every policy (paired).
+tasks_per_replication: 200
+seeds: {first: 0, last: 29}
+evidence: assumption
+workloads:
+  steady:
+    process: poisson
+    mean_gap_s: 20
+  sparse:
+    process: poisson
+    mean_gap_s: 600   # longer than keep-alive 60 and 300 s, shorter than 900 s (SPEC 2.6)
+  bursty:
+    process: bursts
+    burst_size: 10
+    within_gap_s: 1     # mean of an exponential gap between tasks inside a burst
+    between_gap_s: 300  # mean of an exponential gap before the first task of each burst
