@@ -75,10 +75,8 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 - Owner: Harsh (not specified in the team pack; assumed). Step: S7. Depends on: SC-08.
 - Done when: the S7 checks pass. Hand the one-page results and figures to Harsh for the paper draft.
 
-### Reading notes (human or agent, no fixed length)
-- Owner: Ishita. Branch: `ishita/reading`. Independent of the cards above.
-- Do: read in full SpecBox, PASTE, Xanadu, Lin et al. (TPDS 2023), ORION, WiseFuse and Provuse; fill one row each in `docs/related_work.csv` (columns in `docs/team/ISHITA.md`); start with a one-paragraph note on SpecBox. Reading notes only, no novelty claims.
-- Done when: a row per paper exists with an honest `read_level`, and Harsh has read the SpecBox paragraph.
+### Ishita's cards IS-01 to IS-07 (replaces the old Reading notes card)
+- Owner: Ishita. Defined in `docs/team/ISHITA_SPEC.md`: fresh-clone test, trace sanity report, independent check of the E0 numbers, venue deadlines, reference list, paper skeleton, figures later. No paper reading; Harsh handles that later. Independent of the cards above, except IS-03 (needs `reports/e0.md` on `main`, done) and IS-07 (needs E1).
 
 ## 4. Status board
 
@@ -93,7 +91,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S5 | Policies | todo. Baselines and split: Nikhil, cards NK-01 to NK-07 in `docs/team/NIKHIL_SPEC.md` (design decisions D1 to D5 in `docs/decisions.md`); `plan_score`: Harsh, plan awaiting his go. Emulator support for `all_merged` is on branch `harsh/merged-routing` | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
 | S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
 | S7 | Results summary | todo | SC-09 | Harsh |
-| n/a | Reading notes | todo | Reading notes | Ishita |
+| n/a | IS-01 to IS-07 (checks, setup, references, paper plumbing) | todo | `docs/team/ISHITA_SPEC.md` | Ishita |
 
 Status values: todo, in progress, done, blocked.
 

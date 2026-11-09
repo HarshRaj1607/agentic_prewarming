@@ -119,3 +119,5 @@ SC-06 step S5 (baseline policies and the split) is Nikhil's (cards NK-01 to NK-0
 5. **Split by task id, seed 0, stratified by app, 4 train and 4 test tasks per app.** A task's repetitions never straddle the two sides. Alternative: split by trace, which leaks a task's query into both sides.
 
 Added by the agent, awaiting Harsh's confirmation (D6): `plan_all` and `history_only` skip a function that already has a warm or starting instance, the rule SPEC gives `plan_score`, so the three plan/history policies differ in what they predict, not in how they act.
+
+- 2026-11-09, D6 approved by Harsh: `plan_all` and `history_only` skip a function that already has a warm or starting instance (the rule SPEC gives `plan_score`), and `plan_all` prewarms each function at most once per `PLAN_READY`. No longer awaiting confirmation.
