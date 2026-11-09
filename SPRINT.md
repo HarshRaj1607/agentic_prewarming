@@ -88,9 +88,9 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S1 | Local MCP servers and apps | done (pending Harsh's review of apps and tasks) | SC-03 | Harsh |
 | S1 | More tasks | done by the agent on 2026-11-05 (Harsh decided not to wait) | SC-03b | Ishita (done by agent) |
 | S2 | Agent runner and trace corpus | done | SC-04 | Harsh |
-| S3 | E0 report | done, report written (`reports/e0.md`); Harsh to read it and note concerns in the log | SC-06 | Harsh |
+| S3 | E0 report | done, merged to `main` on 2026-11-09 (`reports/e0.md`); Harsh read it: looks good | SC-06 | Harsh |
 | S4 | Emulator | done, merged to `main` locally on 2026-11-06 without an external review (no pull request; Nikhil did not review it) | SC-05 | Nikhil's card, done by agent |
-| S5 | Policies | todo | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
+| S5 | Policies | todo. Baselines and split: Nikhil, cards NK-01 to NK-07 in `docs/team/NIKHIL_SPEC.md` (design decisions D1 to D5 in `docs/decisions.md`); `plan_score`: Harsh, plan awaiting his go. Emulator support for `all_merged` is on branch `harsh/merged-routing` | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
 | S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
 | S7 | Results summary | todo | SC-09 | Harsh |
 | n/a | Reading notes | todo | Reading notes | Ishita |
@@ -274,6 +274,17 @@ State: S3 done; S4 done and merged; S5 not started.
 Open risks: `lead_llm` was added after seeing the pilot; coverage may be driven by Haiku.
 Needs from human: read `reports/e0.md`; approve the policies plan; merge `harsh/e0` when ready.
 Do not forget: E0 is analysis of real traces, not emulated; label emulated results as emulated.
+
+### 2026-11-09, team re-plan and merged routing, agent (Claude), branches `harsh/merged-routing`, `harsh/team-specs`
+- Done: merged `harsh/e0` into `main` and pushed (lint clean, 64 tests passed on `main`). Nikhil and Ishita now have spec files (`docs/team/NIKHIL_SPEC.md`, `docs/team/ISHITA_SPEC.md`, from Harsh's Downloads); the older `NIKHIL.md` and `ISHITA.md` are superseded by them. Baseline policies and the split are Nikhil's, so the agent did not write them. Emulator: optional `FunctionSpec.app`, per-app routing, optional `app` on `merged_function`, 9 new tests (73 pass, lint clean), one mutation check (routing every call to the first app) caught by 4 tests. SPEC 2.2 to 2.4 edited. Harsh's five decisions (and a sixth awaiting his confirmation, D6) are in `docs/decisions.md` and `docs/team/NIKHIL_SPEC.md`.
+- Not verified: the emulator change was not run against real traces with an `all_merged` layout (the policy does not exist yet). The Nikhil and Ishita specs were not otherwise checked against the repo beyond the edits above.
+- Handoff: Harsh merges `harsh/merged-routing` (Nikhil's NK-02 needs it) and `harsh/team-specs`, then tells Nikhil and Ishita. Next for the agent: `plan_score` plan, waiting for Harsh's go.
+
+Next card: SC-06 (`plan_score`, Harsh's piece)
+State: S3 done and merged; S4 done; S5 delegated except `plan_score`.
+Open risks: D6 unconfirmed; `NIKHIL_SPEC.md` NK-08 is blocked until `PREREG.md`.
+Needs from human: merge the two branches; confirm D6; go on the `plan_score` plan.
+Do not forget: label emulated results as emulated; the paper says the Actor treats the plan as guidance and that `lead_llm` was added post-hoc.
 
 ## 8. Handoff note template (end of every session)
 
