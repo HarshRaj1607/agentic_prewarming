@@ -1,0 +1,31 @@
+{
+  "seed": 0,
+  "test": [
+    "logs-1",
+    "logs-2",
+    "logs-6",
+    "logs-8",
+    "report-1",
+    "report-2",
+    "report-4",
+    "report-6",
+    "research-1",
+    "research-5",
+    "research-6",
+    "research-7"
+  ],
+  "train": [
+    "logs-3",
+    "logs-4",
+    "logs-5",
+    "logs-7",
+    "report-3",
+    "report-5",
+    "report-7",
+    "report-8",
+    "research-2",
+    "research-3",
+    "research-4",
+    "research-8"
+  ]
+}
