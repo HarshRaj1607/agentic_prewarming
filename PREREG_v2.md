@@ -1,0 +1,108 @@
+# PREREG_v2.md: pre-registration for the plan_width test on fresh tasks
+
+**STATUS: DRAFT (2026-11-15). NOT FROZEN. NOT TAGGED.** Harsh has not approved it. No fresh task has been written or hashed, and no fresh trace exists. The tag `prereg-v2` is created only after Harsh says so. Nothing in this file has been run on fresh data.
+
+Everything below is emulated: recorded agent traces replayed through the deterministic emulator with assumed constants. No number is a measured Lambda result. `PREREG.md` (tag `prereg-v1`) stays as it is: v1 is not redone and v1 results are not changed.
+
+## 1. What this file fixes
+
+One new policy (`plan_width`), two new hypotheses (H4, H5), a replication of the three v1 hypotheses, the fresh tasks and how they are made, and how all of it is analysed. Everything not mentioned here is as in `PREREG.md`: the metric and its definition, the cost guardrail and its 1.10 margin, the win rule, the headline cell (cold start 300 ms, keep-alive 300 s), the grid, the three workloads and their values (`config/workloads.yaml`), 30 seeds, 200 tasks per replication, the constants (`config/constants.yaml`), the bootstrap procedures, the counted-workloads rule, the per-task table and the sensitivity table. After the tag, any change goes in `docs/decisions.md` and is reported as post-hoc.
+
+## 2. Why this exists, and what was seen first (disclosure)
+
+- **Where the idea comes from.** E1 (`reports/e1.md`) and the post-hoc tables in `reports/e2.md` showed that in the sparse workload about 21.5% of all calls (134 per replication of about 622) are cold under both `plan_all` and `keep_warm`, because a call to a function whose only instance is busy starts a second instance. `plan_all` prewarms one instance per function. That pattern was seen on the v1 **test** tasks, so the v1 test tasks cannot test the idea. This is why it is tested on fresh tasks.
+- **What was estimated, on train tasks only.** `scripts/plan_width_train_estimate.py` (output in `reports/plan_width_train_estimate.txt`) replays the 12 v1 train tasks only (60 Haiku traces), emulated, headline cell, 30 seeds. The test-side traces were not used. Result in section 9. It is an estimate of size, not a result, and no verdict comes from it.
+- **Also seen before this draft:** all of E1 and E2 (v1), including the post-hoc cost and cause tables. The v1 walk-throughs and E0 as listed in `PREREG.md` section 12.
+- **No fresh trace has been seen.** Nothing is known about the fresh tasks except what section 5 says about how they are made.
+
+## 3. The policy: `plan_width` (variant A)
+
+- **Definition.** At `PLAN_READY`, for each function that has at least one planned call, prewarm as many instances as the plan has entries for that function (a tool planned twice counts twice). Functions are visited in order of first appearance in the plan. A function that is already warm or starting is skipped, as in `plan_all` (decision D6). Planned tools that are not in the layout are ignored. It acts at no other event. No parameters. All-separate layout.
+- **Implementation.** `src/pwarm/policies/plan_width.py`. Repeating `Prewarm(f)` N times in one action list starts N instances, because the engine starts a new instance for every prewarm of a function that has no idle instance. **The emulator is not changed.**
+- **v1 must be unchanged.** Adding the policy changed no v1 code path. Check done on 2026-11-15: the whole of E1 was run again on the real test traces with the code containing `plan_width`; the results hash is `70b4a6f70af0231bf262ea160e2574a7c09e4226391b6876dfb8b93650a68602`, identical to the stored E1 run (19,800 runs). `git diff prereg-v1 -- src/pwarm/emu` is empty. `tests/test_plan_width.py` also re-runs three E1 chunks and compares every run hash.
+- **Known limits, stated in advance.**
+  1. No top-up: a function with one idle instance is skipped even if two instances are needed (a prewarm of a function with an idle instance is only a ping, and the policy sees only sets of warm functions, not counts).
+  2. The plan has no timing or turn structure. Calls that run one after another look the same as calls that run together, so some extra instances are never needed. On the train tasks, of the instances prewarmed beyond one per function, about half were not needed by any parallel call (variant A: 30 needed, 30 unused).
+  3. With one planned entry per function, `plan_width` is exactly `plan_all`.
+  4. The emulator assumption that one instance serves one call at a time (a parallel call to a busy function starts a new instance) is the premise of the policy. It is an emulator assumption, not a measurement (`PREREG.md` section 11).
+
+## 4. Hypotheses
+
+Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md` sections 3, 7 and 9, applied to the fresh tasks.
+
+- **H4.** `plan_width` beats `plan_all` at the headline cell, in at least 2 counted workloads.
+- **H5.** `plan_width` beats `keep_warm` at the headline cell, in at least 2 counted workloads.
+- **R1 to R3 (replication of v1 H1 to H3, same rules, on fresh tasks).** R1: `plan_all` vs `all_separate`. R2: `plan_score` vs `all_merged` (win, or non-inferior and no costlier, as in v1). R3: `plan_score` beats both `plan_all` and `history_only`. They are reported with the same verdict wording as v1, labelled replication. They do not enter H4 or H5.
+- "Beats" is the v1 win rule: the CI of the paired seed difference of p95 is entirely below zero, the relative reduction is at least 5%, and the first-named policy passes the cost guardrail (mean total cost at most 1.10 times `all_separate`'s in the same cell). For H4 and H5 the first-named policy is `plan_width`. The MCP-only cost ratio is always reported beside the total.
+- A workload counts only if the baseline cold share of `all_separate` at the headline cell, computed on the fresh traces (mean over the 30 seeds), is at least 5%. A hypothesis is "supported" if it holds in at least 2 counted workloads, and "not testable" if fewer than 2 workloads count.
+- **Six comparisons per workload (H4, H5, R1, R2, R3 twice), three workloads, no multiplicity correction;** the 5% effect threshold is the practical guard, as in v1.
+
+## 5. Fresh tasks (used once)
+
+- **What.** 24 new tasks, 8 per app (logs, report, research), in `config/fresh_tasks.yaml`, same schema as `config/apps.yaml` and same tools. Ids continue the v1 numbering: `logs-9` to `logs-16`, `report-9` to `report-16`, `research-9` to `research-16`, so no trace id collides with a v1 id (the duplicate-id guard would refuse a mixed pool).
+- **Mix, as in v1.** Per app: 3 tasks needing one or two calls, 3 chained tasks (2 to 3 calls), 1 long chain (at least 4 calls), 1 vague or out-of-scope request. All data the task needs is bundled or in the query.
+- **Who and how.** Written from a written brief (the mix above and the v1 task header) by someone who has not seen any `plan_width` result, and reviewed by Harsh. Tasks are not chosen, edited or filtered for how many parallel calls they cause or for any effect on a policy. The list is frozen and hashed (SHA-256 of the file as committed, LF endings) before any trace is collected: `TODO (filled when Harsh says the list is hashed)`.
+- **Traces.** Same agent code, prompts, models (`claude-haiku-5-5`, 5 repetitions; `claude-sonnet-5-5`, 2 repetitions) and local MCP servers as the v1 main corpus; the git commit used and a SHA-256 of every trace file are recorded at the freeze: `TODO`. One collection run. A trace that failed because of the infrastructure (network or API error, not agent behaviour) may be repeated once for the same task and repetition, and every such case is disclosed. Failed, incomplete and no-call traces are kept, as in v1 (P7).
+- **Used once.** The fresh tasks are used for exactly this test. No policy, parameter, constant, workload, grid cell or rule is changed after any result on them is seen. If a bug is found, it is reported before it is fixed, any rerun is logged in `docs/decisions.md` as post-hoc and labelled, and the first run stays in the record. After this test the fresh tasks are ordinary data, no longer held out for any later idea.
+- **Cost.** The whole spend ledger of the project so far (pilot, smoke and main corpus) is about $0.98, so 24 tasks x (5 Haiku + 2 Sonnet) repetitions is expected to cost well under a few dollars. The spend ledger and abort rule of the v1 collection apply.
+
+## 6. Data and fit
+
+- **Replay set:** the fresh Haiku traces (24 tasks, 120 traces), all of them (no split).
+- **Fit set:** the v1 Haiku traces of all 24 v1 tasks (`data/traces/main`, 120 traces; train and test of v1 together). `history_only`, `plan_score` and `fusion_rule` are fitted on these only. Nothing is fitted on fresh traces and nothing is tuned.
+- **Secondary (P4 as in v1):** the headline cell on the fresh Sonnet traces (48), fitted on the v1 Sonnet traces. No verdict.
+- **No swapped-sides run in v2:** it would use the fresh tasks a second time as the fit set (see open decision Q3).
+
+## 7. Design
+
+- **Policies (9):** the eight v1 policies and `plan_width`, built by `build_policy` with `config/policies.yaml`. `plan_width` has no entry there because it has no parameter. `oracle` stays a latency bound with no cost reported.
+- **Runs:** 3 workloads x 9 policies x 4 cold starts x 3 keep-alives x 30 seeds = 9,720 runs; the Sonnet headline cell, 3 x 9 x 30 = 810; the sensitivity cell (warm overhead 5 and 20 ms, ping 1 and 10 ms, one change at a time, 7 policies) = 2,520. A rerun gives identical hashes. Every number is labelled emulated.
+- **Runner:** `e1_run` extended with a `fresh` design (fit = v1 Haiku traces, replay = fresh traces), tested on synthetic traces only and frozen with the tag. The freeze check refuses to run real mode unless `prereg-v2` exists and the frozen files, the task list and the trace files match their recorded hashes.
+- **Order of work:** (1) Harsh approves this draft; (2) the task list is written, reviewed, hashed; (3) traces are collected; (4) with no policy run on them, the baseline cold share of `all_separate` and the share of parallel calls are computed and written into this file (as v1 did for the test split); (5) this file is frozen and tagged `prereg-v2`; (6) the runner is run once; (7) the report is written with the sanity checks of v1 at the top (cold share equal to the frozen table, oracle p95 at most every other policy's in every run, identical arrivals for every policy).
+
+## 8. Reporting (descriptive additions)
+
+- **Cold-call share beside p95.** For every policy at the headline cell: p95 (mean over seeds, 95% CI) and the share of calls that are cold (mean over seeds), both emulated. The share is descriptive and enters no verdict.
+- **p95 is threshold-sensitive near 5% cold share.** p95 can only move if more than 5% of the calls are cold. Once a policy leaves 5% or fewer calls cold, p95 falls to the level of a warm call, and a small difference in cold share (for instance 4.5% against 5.5%) can produce a large difference in p95. A p95 result for a policy whose cold share is within 2 points of 5% is therefore read together with its cold share, and the report says so wherever it applies. This is a property of the metric, not of any policy.
+- **Causes of non-warm calls (descriptive).** For `plan_width`, `plan_all` and `keep_warm` in each workload at the headline cell: calls per replication that were cold because no instance existed, cold because a parallel call needed a second instance, waited for a late prewarm, or warm, derived from each run's call records as in `reports/e2.md` table 2. No verdict.
+- **Cost of the extra instances.** MCP cost ratios (total and MCP only), prewarms per replication and cold starts per replication for `plan_width`, `plan_all` and `keep_warm`.
+- **Also as in v1:** the task-level cluster bootstrap beside the seed CIs (12 -> 24 tasks), the per-task table for H4 and H5, the map over the 36 cells, the sensitivity table, and the secondary Sonnet table.
+
+## 9. Stated in advance, so they are not read as surprises
+
+- **Expected size, from train tasks only** (`reports/plan_width_train_estimate.txt`; emulated; headline cell; fit and replay on the 12 train tasks; means per replication of 200 tasks):
+
+  | workload | policy | p95 (ms) | cold-call share | cold, parallel | prewarms | MCP cost (uUSD) |
+  | --- | --- | --- | --- | --- | --- | --- |
+  | steady | `plan_all` | 116 | 4.5% | 24.8 | 8.8 | 242.7 |
+  | steady | `plan_width` | 78 | 3.9% | 21.6 | 13.0 | 245.8 |
+  | steady | `keep_warm` | 112 | 4.5% | 24.8 | 87.2 | 254.6 |
+  | sparse | `plan_all` | 345 | 16.6% | 91.6 | 254.4 | 811.8 |
+  | sparse | `plan_width` | 58 | 2.8% | 15.2 | 389.3 | 945.8 |
+  | sparse | `keep_warm` | 345 | 16.5% | 91.6 | 2,545.5 | 944.4 |
+  | bursty | `plan_all` | 310 | 6.9% | 38.0 | 42.0 | 327.2 |
+  | bursty | `plan_width` | 85 | 3.9% | 21.5 | 63.9 | 343.1 |
+  | bursty | `keep_warm` | 311 | 6.9% | 38.5 | 121.0 | 286.7 |
+
+  On train tasks the share of cold calls under `plan_width` stays below 5% in all three workloads, which is why p95 falls so far. Total cost moves by under 2% (Actor cost dominates). These are train-task numbers; the train tasks are easier (fewer long chains, five no-call traces) than the v1 test tasks, so the fresh tasks may behave differently. No result is promised.
+- **Cost:** most of the extra MCP cost is unneeded instances (about 59 per replication in sparse on train). Converting a parallel cold start into a prewarm costs nothing extra, because a cold start bills its init time anyway.
+- **Steady and bursty:** gains are expected to be small, because most of their remaining parallel colds happen at functions that are already warm (the no-top-up limit).
+- **Threshold risk:** if the fresh tasks give `plan_width` a cold share near 5%, the p95 result is fragile in either direction (section 8).
+- **Fewer parallel calls:** if the fresh traces have few parallel calls, `plan_width` and `plan_all` will not differ and H4 will not be supported. In the v1 corpus 175 of 492 tool calls overlap another call of the same task.
+- **Carried over from `PREREG.md` section 11:** `keep_warm`'s idle cost after the last task is not counted; two concurrent calls to a cold function each pay a cold start; at a 100 ms cold start `plan_score` never prewarms; `fusion_rule` and `history_only` are simplified stand-ins. The Actor treats the plan as guidance, not a rule.
+
+## 10. Open decisions for Harsh (none is final)
+
+| Id | Question | Options | Recommendation |
+| --- | --- | --- | --- |
+| Q1 | How many fresh tasks | (a) 24 (8 per app, as v1); (b) 12 (4 per app) | (a). Same size as v1, so the 30-seed design and the task-level bootstrap have the same footing; the cost is a few dollars either way |
+| Q2 | Who writes the tasks | (a) Ishita, from the written brief, Harsh reviews; (b) Harsh; (c) the agent | (a) or (b). The agent has seen all v1 results including the parallel-call table and should not write the tasks. v1 tasks were written by the agent before any result existed |
+| Q3 | A swapped-sides run (fit on fresh, replay v1 tasks) | (a) none; (b) include | (a). It would use the fresh tasks as a fit set as well, against "used once" |
+| Q4 | Sonnet secondary run | (a) include, headline cell, no verdict; (b) skip | (a). Same cost scale; v1 had it |
+| Q5 | Order of collection and freeze | (a) hash tasks, collect traces, compute baseline cold share with no policy run, freeze, then run; (b) freeze before collecting | (a), as v1 did for the test split: the counted-workloads rule can be checked at the freeze, and no policy result is seen before it |
+| Q6 | Headline cell | (a) unchanged, cold 300 ms, keep-alive 300 s; (b) other | (a). Changing it after seeing v1 results would be choosing the cell |
+| Q7 | Variant | (a) A (planned entries per function); (b) B (distinct planned tools) | (a). Same emulated results on train, shorter rule; B covered 27 of 30 needed extra instances against A's 30 |
+
+## 11. Before the freeze
+
+Harsh answers Q1 to Q7 and approves. Then, in order: the task list is written, reviewed and hashed (Harsh says so); traces are collected; the fill-ins marked `TODO` above (task-list hash, trace hashes, code commit, baseline cold share on the fresh traces, share of parallel calls) are written; the DRAFT banner is removed; the file is committed; and `prereg-v2` is tagged only when Harsh says so.
