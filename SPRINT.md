@@ -320,6 +320,11 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Not done: E1 on the real test traces (waits for Harsh's go); E2 not started; `make e1` target not wired; the bootstrap and report are only exercised on synthetic data.
 - Handoff: Harsh reads the plan and run-time estimate in the chat, merges `harsh/e1-runner`, and says go.
 
+### 2026-11-15 (fifth), card SC-07 (E1 run), agent (Claude)
+- Done: E1 run on the real test traces under `prereg-v1`: 19,800 runs, sanity checks passed, `reports/e1.md` and `reports/e1_manifest.json` written. Verdicts by the frozen rules: H1 not supported, H2 supported, H3 not supported. E2 not started.
+- Not done: E2 (SC-08), the results write-up (SC-09), `docs/limitations.md`. Nothing interpreted beyond the frozen rules.
+- Handoff: Harsh reads `reports/e1.md` and decides on E2. Merge-conflict note: none open.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.

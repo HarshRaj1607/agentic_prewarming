@@ -1,0 +1,125 @@
+{
+  "colds": [
+    100.0,
+    300.0,
+    1000.0,
+    3000.0
+  ],
+  "file_sha256": {
+    "PREREG.md": "70057f99f42fe3ed57e382ff8fb6853ee121e6924518f66a25b5e38c03bc4740",
+    "config/apps.yaml": "1c5221260020406f6ea17bb0cd74c08405a75aa98774999f85935b1bcb9ce808",
+    "config/constants.yaml": "82d98b3289ff29701b1dcdef853a5e6e955610a5765623d6619b4d8223a19988",
+    "config/policies.yaml": "5c54eb4b6aa5b0eb0a090f7b11afe90d7b92644b011fc7d85cdf0b19c394ec29",
+    "config/workloads.yaml": "1c0d7b72499a814c3f124a7da273b376421fbcc3adbcb4327b590f088ca5f425",
+    "data/splits.json": "1375ce9d340e15d9627d8c76ae35ebb6134ff49ec23a3d9ed3c03ddcb71ae729"
+  },
+  "git_head": "834cae759bdfc541161174114acb6297111f89af",
+  "keeps": [
+    60.0,
+    300.0,
+    900.0
+  ],
+  "label": "EMULATED",
+  "main_pool_clusters": [
+    "research-1",
+    "research-5",
+    "research-6",
+    "research-7",
+    "logs-1",
+    "logs-2",
+    "logs-6",
+    "logs-8",
+    "report-1",
+    "report-2",
+    "report-4",
+    "report-6",
+    "research-1",
+    "research-5",
+    "research-6",
+    "research-7",
+    "logs-1",
+    "logs-2",
+    "logs-6",
+    "logs-8",
+    "report-1",
+    "report-2",
+    "report-4",
+    "report-6",
+    "research-1",
+    "research-5",
+    "research-6",
+    "research-7",
+    "logs-1",
+    "logs-2",
+    "logs-6",
+    "logs-8",
+    "report-1",
+    "report-2",
+    "report-4",
+    "report-6",
+    "research-1",
+    "research-5",
+    "research-6",
+    "research-7",
+    "logs-1",
+    "logs-2",
+    "logs-6",
+    "logs-8",
+    "report-1",
+    "report-2",
+    "report-4",
+    "report-6",
+    "research-1",
+    "research-5",
+    "research-6",
+    "research-7",
+    "logs-1",
+    "logs-2",
+    "logs-6",
+    "logs-8",
+    "report-1",
+    "report-2",
+    "report-4",
+    "report-6"
+  ],
+  "mode": "real",
+  "n_runs": 19800,
+  "n_tasks": 200,
+  "numpy": "2.4.6",
+  "policies": [
+    "all_separate",
+    "all_merged",
+    "fusion_rule",
+    "keep_warm",
+    "history_only",
+    "plan_all",
+    "plan_score",
+    "oracle"
+  ],
+  "prereg_commit": "e9f4e21004af8a3c1c53518c2481d9689f642816",
+  "python": "3.11.4",
+  "results_hash": "70b4a6f70af0231bf262ea160e2574a7c09e4226391b6876dfb8b93650a68602",
+  "seeds": [
+    0,
+    29
+  ],
+  "sides": {
+    "main": [
+      60,
+      60
+    ],
+    "sonnet": [
+      24,
+      24
+    ],
+    "swapped": [
+      60,
+      60
+    ]
+  },
+  "workloads": [
+    "steady",
+    "sparse",
+    "bursty"
+  ]
+}
