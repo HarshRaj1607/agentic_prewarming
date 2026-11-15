@@ -2,7 +2,9 @@
 
 **STATUS: DRAFT (2026-11-09). NOT FROZEN. NOT TAGGED.** Harsh has not approved it. The tag `prereg-v1` is created only after he finalises the open decisions in section 13 and says so. Nothing in E1 or E2 has been run.
 
-**Update 2026-11-10.** Harsh answered P1 to P8 "as recommended" with three additions (cost reporting in section 3, a baseline cold-share check in section 7, a task-level bootstrap in section 9). The check raised one new open decision, P9. Still a draft: the splits hash is not filled (waits for Nikhil's NK-01), and Harsh has not said to freeze.
+**Update 2026-11-10.** Harsh answered P1 to P8 "as recommended" with three additions (cost reporting in section 3, a baseline cold-share check in section 7, a task-level bootstrap in section 9). The check raised one new open decision, P9. Still a draft: Harsh has not said to freeze.
+
+**Update 2026-11-15.** Nikhil had not started, so the baseline policies and the split (NK-01 to NK-06) were built by the agent on branches `nikhil/*`. The splits hash is filled (section 4) and the baseline cold share is recomputed on the test split (section 7). The split turned out lopsided (section 4); that is new open decision P10.
 
 Everything below is emulated: recorded agent traces replayed through a deterministic emulator with assumed constants. No number here is a measured Lambda result.
 
@@ -29,10 +31,11 @@ Once tagged, this file fixes the metric, the guardrail, the hypotheses, the poli
 ## 4. Data and split
 
 - **Corpus.** `data/traces/main/`: 24 tasks (3 apps x 8), 168 real traces (Haiku `claude-haiku-5-5`: 5 repetitions, 120 traces; `claude-sonnet-5-5`: 2 repetitions, 48 traces). Local MCP servers; tool timings are local, not Lambda; papers and the log are synthetic. The pilot and smoke traces are never used for results.
-- **Split rule (decisions D5).** By task, never by trace. Trace ids carry the repetition (`logs-1.r0`); the task is the part before `.r`. For each app, sort its 8 task ids, shuffle with `numpy.random.default_rng(0)`, take 4 for training and 4 for testing: 12 and 12 tasks. All traces of a task (both models, all repetitions) go to the task's side. The lists are in `data/splits.json`; its SHA-256 is recorded here at freeze: `TODO (filled at freeze)`.
+- **Split rule (decisions D5).** By task, never by trace. Trace ids carry the repetition (`logs-1.r0`); the task is the part before `.r`. For each app, sort its 8 task ids, shuffle with `numpy.random.default_rng(0)`, take 4 for training and 4 for testing: 12 and 12 tasks. All traces of a task (both models, all repetitions) go to the task's side. The lists are in `data/splits.json`; its SHA-256 (of the file as committed, LF line endings, forced by `.gitattributes`) is `1375ce9d340e15d9627d8c76ae35ebb6134ff49ec23a3d9ed3c03ddcb71ae729` (`python -m pwarm.split` prints it; written by `src/pwarm/split.py`, NK-01).
 - **Use.** Everything fitted (the `history_only` and `plan_score` Markov model, the `fusion_rule` groups) uses training traces only. E1 and E2 replay test traces only. No parameter is tuned on the test split, and none is tuned at all: every parameter below is a fixed value.
+- **The split as drawn (2026-11-15).** Test: logs-1, logs-2, logs-6, logs-8, report-1, report-2, report-4, report-6, research-1, research-5, research-6, research-7. Train: logs-3, logs-4, logs-5, logs-7, report-3, report-5, report-7, report-8, research-2, research-3, research-4, research-8. The rule gave this; nobody chose it. It is lopsided in three ways, counted on the Haiku traces (60 per side): traces with at least 4 tool calls, 25 in test and 7 in train; incomplete traces, 6 in test and 2 in train; traces with no tool call, 0 in test and 5 in train (all of report-8). The three long tasks (logs-6, report-6, research-6) are all in test. So the test split is harder than training: more long chains and more drift, and the `history_only` and `plan_score` models are fitted on easier tasks. The seed is not changed (P10): re-drawing after seeing this would be choosing the split.
 - **Which model's traces (P4, decided).** Proposed: Haiku traces are the primary corpus; Sonnet traces are a secondary robustness run at the headline cell.
-- **Which traces (P7, decided).** Proposed: all test traces, including incomplete ones (Haiku 8, Sonnet 2 of the whole corpus) and traces with no tool call (Haiku 5, Sonnet 2).
+- **Which traces (P7, decided).** Proposed: all test traces, including the incomplete ones (test split: Haiku 6, Sonnet 2). The traces with no tool call (report-8) are all on the training side, so the test split has none.
 
 ## 5. Policies and parameters (8 in E1)
 
@@ -71,17 +74,17 @@ No warm-up period is discarded: the start of a replication, with every function 
 
 ### Baseline cold share (checked before the freeze, `all_separate` only)
 
-Share of tool calls that are cold under `all_separate`, mean over 30 seeds (min to max over seeds). Emulated. Haiku traces of all 24 tasks, because the test split does not exist yet; this is a property of the arrivals and the tool mix, no policy is involved, and it must be recomputed on the test split at the freeze (`scripts/cold_share.py`).
+Share of tool calls that are cold under `all_separate`, mean over 30 seeds (min to max over seeds). Emulated. Haiku traces of the **test split** only (60 traces, 12 tasks), as E1 will replay them (`python scripts/cold_share.py haiku test`). No policy is involved. The first version of this table (2026-11-10) used all 24 tasks and gave steady 6.8%, sparse 63.5%, bursty 15.3% at the headline cell.
 
 | Workload | keep-alive 60 s | 300 s (headline) | 900 s |
 | --- | --- | --- | --- |
-| steady | 35.8% | **6.8%** (5.4 to 8.3) | 2.6% |
-| sparse | 69.9% | **63.5%** (59.3 to 68.8) | 49.8% |
-| bursty | 26.4% | **15.3%** (7.5 to 22.6) | 4.8% |
+| steady | 35.4% | **6.5%** (4.7 to 8.3) | 2.3% |
+| sparse | 70.9% | **63.9%** (57.8 to 70.0) | 49.6% |
+| bursty | 26.3% | **15.1%** (7.4 to 23.2) | 4.4% |
 
-Values are for cold start 300 ms; the cold start changes the share by at most a few points (steady: 35.8% to 36.1% at 60 s across 100 to 3000 ms; bursty: 25.7% to 34.6% at 60 s, because a longer cold start keeps more instances busy when a burst arrives).
+Values are for cold start 300 ms; the cold start changes the share by at most a few points (steady: 35.4% to 35.8% at 60 s across 100 to 3000 ms; bursty: 25.7% to 34.5% at 60 s, because a longer cold start keeps more instances busy when a burst arrives).
 
-Why it matters: p95 can only move if more than 5% of the calls are cold. At or below 5% the 95th percentile is already a warm call, and no prewarming policy can lower it. At the headline cell the steady workload is 6.8%, only 1.8 points above that line, and some seeds are at 5.4%; steady at 900 s (2.6%) and bursty at 900 s (4.8%) are below it. The steady headline test is therefore weak, not empty. Options and a recommendation are in P9.
+Why it matters: p95 can only move if more than 5% of the calls are cold. At or below 5% the 95th percentile is already a warm call, and no prewarming policy can lower it. At the headline cell the steady workload is 6.5%, only 1.5 points above that line, and some seeds are at 4.7%, below it; steady at 900 s (2.3%) and bursty at 900 s (4.4%) are below it. The steady headline test is therefore weak, not empty. Options and a recommendation are in P9.
 
 ## 8. E1 design
 
@@ -113,7 +116,7 @@ Why it matters: p95 can only move if more than 5% of the calls are cold. At or b
 ## 12. Disclosures: what was seen before this draft
 
 - E0 (`reports/e0.md`) used all 24 tasks, test tasks included. It is descriptive and tunes nothing. The `lead_llm` measure was added after seeing the pilot (post-hoc, `docs/decisions.md` 2026-11-06).
-- Two real traces (research-1.r0, logs-8.r1) were walked through `plan_score` for code review, emulated, with a leave-one-task-out training set. No E1 or E2 number has been seen. Whether those two tasks are in the test split is not checked here.
+- Two real traces (research-1.r0, logs-8.r1) were walked through `plan_score` for code review, emulated, with a leave-one-task-out training set. No E1 or E2 number has been seen. Both tasks are in the test split (checked 2026-11-15), so those two are test traces; no number from them is used. The composition of the split (section 4) and the baseline cold share on it were seen before the freeze; no policy result has been.
 - Plan adherence from E0 (coverage 0.986 by set, 0.894 by multiset) motivates H3's drift wording; it was seen before this draft.
 
 ## 13. Decisions (P1 to P8 answered 2026-11-10 as recommended; P9 open)
@@ -130,6 +133,7 @@ The "Recommendation" column is what was proposed and approved for P1 to P8. P9 i
 | P6 | How the guardrail "holds" | (a) point estimate: mean total cost ratio at most 1.10 per cell; (b) the upper end of a bootstrap CI of the paired cost ratio at most 1.10 | (a), matching SPEC's wording; the CI of the ratio is reported alongside |
 | P7 | Which test traces are replayed | (a) all, including incomplete and no-call traces; (b) completed only | (a). Dropping failed or no-call traces keeps only easy tasks and flatters every policy. The same traces enter training |
 | P8 | Guardrail margin | (a) 1.10 (SPEC's provisional value); (b) 1.05; (c) 1.20 | (a). SPEC gives it and nothing in the project argues for another; changing it after E1 is not allowed once frozen |
-| **P9 (open)** | The steady workload has a baseline cold share of only 6.8% at the headline cell (section 7), so its p95 test is weak | (a) keep the headline cell for all workloads, no rule; (b) keep it, and pre-register a rule: a workload counts in the verdicts only if its baseline cold share at the headline cell, recomputed on the frozen test split, is at least 5%; a hypothesis is supported if it wins in at least 2 counted workloads, and "not testable" if fewer than 2 count; (c) move the headline keep-alive to 60 s (shares 36%, 70%, 26%); (d) a different headline keep-alive per workload; (e) change the steady arrival gap until its cold share is higher | (b). Steady is marginal, not near zero: 6.8% is above the 5% line, so with today's numbers all three workloads count, and the rule only guards against the recomputation on the real split falling below 5%. The 5% threshold is not tuned: it is the point where p95 stops being a cold call. (c) gives a strong test but puts the headline at the grid edge, where prewarming has the most to gain, and loses the "harder case" argument of P3. (d) and (e) pick the setting after seeing the cold share, which favours prewarming and is hard to defend. The full 36-cell map is reported either way |
+| **P9 (open)** | The steady workload has a baseline cold share of only 6.5% on the test split at the headline cell (section 7), so its p95 test is weak | (a) keep the headline cell for all workloads, no rule; (b) keep it, and pre-register a rule: a workload counts in the verdicts only if its baseline cold share at the headline cell, computed on the frozen test split, is at least 5%; a hypothesis is supported if it wins in at least 2 counted workloads, and "not testable" if fewer than 2 count; (c) move the headline keep-alive to 60 s (shares 35%, 71%, 26%); (d) a different headline keep-alive per workload; (e) change the steady arrival gap until its cold share is higher | (b). Steady is marginal, not near zero: 6.5% (mean over seeds, on the real test split) is above the 5% line, so with today's numbers all three workloads count; "baseline cold share" in the rule means this mean over the 30 seeds. The 5% threshold is not tuned: it is the point where p95 stops being a cold call. (c) gives a strong test but puts the headline at the grid edge, where prewarming has the most to gain, and loses the "harder case" argument of P3. (d) and (e) pick the setting after seeing the cold share, which favours prewarming and is hard to defend. The full 36-cell map is reported either way |
+| **P10 (open)** | The seed-0 split is lopsided: the test side has the long, drifting tasks and none of the no-call tasks (section 4) | (a) keep seed 0 as the rule says; (b) pick another seed now; (c) keep it, and add a per-task breakdown of every headline comparison | (a), plus (c) as a reported table. The rule was fixed before the split was drawn (D5); choosing another seed after seeing the lists is choosing the test set, and with 12 test tasks any seed will be lopsided in some way. The harder test side makes it a conservative test of plan_score's training, and the limitation is stated in the paper |
 
-Before the freeze: Harsh answers P9; Nikhil's NK-01 is merged; fill the SHA-256 of `data/splits.json` and the TODO in section 4; recompute the baseline cold share on the test split and put it in section 7; remove the DRAFT banner and commit. Tag `prereg-v1` only when Harsh says so.
+Before the freeze: Harsh answers P9 and P10, and merges the `nikhil/*` pull requests (the split file and its hash are already final; the hash only changes if the rule or `apps.yaml` changes). Then remove the DRAFT banner and commit. Tag `prereg-v1` only when Harsh says so.

@@ -302,6 +302,11 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Not verified: cold share was computed on all 24 tasks, not the test split (it does not exist); the bootstrap is described, not implemented; the splits hash is still a TODO (waits for NK-01); the arrival values are assumptions.
 - Handoff: Harsh answers P9. After NK-01 is merged: fill the hash, recompute the cold share on the test split, remove the DRAFT banner, commit. Do not tag `prereg-v1` until Harsh says so.
 
+### 2026-11-15, cards NK-01 to NK-06 built by the agent for Nikhil, and `PREREG.md` hash filled, agent (Claude)
+- Done: split (`data/splits.json`, `src/pwarm/split.py`), `config/policies.yaml`, the seven baseline policies plus `registry.py`, shared no-lookahead and determinism tests, on branches `nikhil/split`, `nikhil/policies-simple`, `-fusion`, `-keepwarm`, `-history`, `-tests` (merge in that order; 260 tests pass on the last; lint clean). `PREREG.md`: hash filled, split lists and lopsidedness disclosed, cold share recomputed on the test split, new open decision P10. Not merged, not frozen, not tagged.
+- Not verified: no policy was run on the E1 workloads (no result exists); the walk-through of the new policies on one real trace is still to do; the bootstrap is not implemented; the NK-06 no-lookahead test uses one hand-built trace pair; `keep_warm` and `fusion_rule` behaviour on real traces was checked only for the layout.
+- Handoff: Harsh answers P9 and P10, reviews and merges the `nikhil/*` PRs (Nikhil can review them too, and take NK-07 and NK-08). Do not tag `prereg-v1` until Harsh says so.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
