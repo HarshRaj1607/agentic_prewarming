@@ -119,6 +119,10 @@ The swapped-sides run (section 4) repeats the same 8,640-run grid with the two s
 - At a 100 ms cold start `plan_score` never prewarms: `p` is at most 1, so `p x 100 > 100` never holds with `c_ms = 100` (`docs/decisions.md`, 2026-11-09). There it behaves like `all_separate`, so H3 is not expected to hold at that cell. This follows SPEC and is not a bug.
 - `all_merged` has a cheaper layout for chains but a larger function and a possible multiplier (A8); any cost excess is reported, not hidden.
 - Deviations from the cited systems (`fusion_rule`, `history_only`) are stated in the paper.
+- `fusion_rule` rests on one training task for the chart group: `chart.make_bar_chart` is called by only one training task (logs-5), so its fusion with `logs.count_by_level` and `logs.parse_log` is decided by that one task. A fit that leaves logs-5 out fuses nothing for logs.
+- `history_only`'s first guess is nearly a coin flip: from the start token the top tool (`papers.search_papers`, 0.183) barely beats the next (`logs.parse_log`, 0.159) in the walk-through, because the model is one table over all three apps.
+- `keep_warm`'s idle cost after the last task is not counted: the engine stops sending ticks once every task has finished, so pings that a real deployment would keep paying are outside the replay. Its cost is therefore understated.
+- Two concurrent calls to a cold function each pay a cold start: a starting instance is not shared between calls (an assumption of the emulator, not a measurement). This hits parallel tool calls under every policy.
 
 ## 12. Disclosures: what was seen before this draft
 
