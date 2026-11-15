@@ -126,3 +126,7 @@ def test_keep_warm_pays_for_its_pings():
     r_keep = run_two_tasks(KeepWarm({"a": 128}, 10), 20_000.0)
     assert r_keep.mcp_cost_usd > r_base.mcp_cost_usd
     assert [c.kind for c in r_base.calls] == ["cold", "cold"]
+
+
+def test_tau_fraction_one_is_allowed():
+    assert KeepWarm(MEM, 300, tau_fraction=1.0).tick_ms == pytest.approx(300_000)
