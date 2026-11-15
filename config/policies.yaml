@@ -1,0 +1,14 @@
+# Policy parameters (PREREG.md section 5). Fixed values, nothing here is tuned on test data.
+# Read by src/pwarm/policies/registry.py. keep_alive_s is not here: E1 sweeps it.
+keep_warm:
+  tau_fraction: 0.8   # ping every 0.8 x keep_alive_s, just before an idle instance expires (D3)
+history_only:
+  smoothing: 1        # add-one (Laplace); markov.py is fixed at 1, the registry checks it (D4)
+fusion_rule:
+  min_share: 0.5      # fuse a pair if at least this share of the traces calling either call both (D2)
+plan_score:           # SPEC 2.4
+  k: 3
+  a0: 0.8
+  drift_decay: 0.5
+  a_min: 0.2
+  c_ms: 100
