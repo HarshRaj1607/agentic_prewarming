@@ -2,6 +2,7 @@
 
 Same seed gives the same arrival times and the same trace draws, so every policy sees the
 same tasks (paired comparison)."""
+from collections import Counter
 from pathlib import Path
 
 import numpy as np
@@ -35,6 +36,10 @@ def make_arrivals(traces: list[TaskTrace], spec: dict, n_tasks: int, seed: int) 
     """n_tasks arrivals, traces drawn uniformly with replacement."""
     if not traces:
         raise ValueError("no traces to draw from")
+    counts = Counter(t.task_id for t in traces)
+    dup = sorted(i for i, n in counts.items() if n > 1)
+    if dup:  # e.g. Haiku and Sonnet traces share ids (logs-1.r0): replay one model at a time
+        raise ValueError(f"duplicate trace ids in the pool ({len(dup)}): {dup[:5]}")
     rng = np.random.default_rng(seed)
     times_ms = np.cumsum(gaps_s(spec, n_tasks, rng)) * 1000.0
     picks = rng.integers(0, len(traces), size=n_tasks)
