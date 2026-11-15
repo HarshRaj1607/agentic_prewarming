@@ -1,4 +1,4 @@
-# Workloads for E1 and E2 (PREREG.md section 7). DRAFT until prereg-v1 is tagged.
+# Workloads for E1 and E2 (PREREG.md section 7). Frozen by the tag prereg-v1.
 # Every value here is an assumption, not a measurement. Gaps are mean seconds between arrivals.
 # One replication = one seed = tasks_per_replication arrivals, drawn with replacement from the
 # replayed traces. The same seed gives the same arrivals for every policy (paired).

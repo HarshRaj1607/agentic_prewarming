@@ -312,6 +312,9 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Not verified: nothing run on test-split traces; the guard branch is not merged; the swapped-sides run and the bootstrap are described, not built.
 - Handoff: Harsh reviews the walk-through and says freeze or not. After "freeze": remove the DRAFT banner, commit, tag `prereg-v1`, then build the E1 runner with the task-level bootstrap and test it on synthetic traces only.
 
+### 2026-11-15 (third), card SC-07 (freeze), agent (Claude)
+- Done: `PREREG.md` frozen and tagged `prereg-v1` (section 12 line added, banner removed). Next: E1 runner on synthetic traces only; E1 on the real test split waits for Harsh's go; E2 not started.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
