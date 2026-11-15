@@ -307,6 +307,11 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Not verified: no policy was run on the E1 workloads (no result exists); the walk-through of the new policies on one real trace is still to do; the bootstrap is not implemented; the NK-06 no-lookahead test uses one hand-built trace pair; `keep_warm` and `fusion_rule` behaviour on real traces was checked only for the layout.
 - Handoff: Harsh answers P9 and P10, reviews and merges the `nikhil/*` PRs (Nikhil can review them too, and take NK-07 and NK-08). Do not tag `prereg-v1` until Harsh says so.
 
+### 2026-11-15 (second), P9/P10 decided, `nikhil/*` and `harsh/prereg` merged into `main`, duplicate-id guard, agent (Claude)
+- Done: P9 (b) and P10 (a + c) written into `PREREG.md` with the swapped-sides run; the six `nikhil/*` branches and `harsh/prereg` merged into `main` locally in the order given and pushed (`make` is not installed here, so lint and tests were run as the Makefile does: `ruff check src tests`, `pytest -q`; 261 passed); duplicate-id guard on branch `harsh/guards` (265 passed); walk-through of `fusion_rule`, `keep_warm`, `history_only` on train-side traces (see `docs/decisions.md`).
+- Not verified: nothing run on test-split traces; the guard branch is not merged; the swapped-sides run and the bootstrap are described, not built.
+- Handoff: Harsh reviews the walk-through and says freeze or not. After "freeze": remove the DRAFT banner, commit, tag `prereg-v1`, then build the E1 runner with the task-level bootstrap and test it on synthetic traces only.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
