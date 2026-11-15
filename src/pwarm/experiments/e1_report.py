@@ -80,6 +80,11 @@ def table(header: list[str], rows: list[list[str]]) -> str:
 PREREG_ROW = re.compile(r"^\| (steady|sparse|bursty) \| ([\d.]+)% \| \*\*([\d.]+)%\*\* "
                         r"\(([\d.]+) to ([\d.]+)\) \| ([\d.]+)% \|", re.MULTILINE)
 PREREG_PATH = Path(__file__).resolve().parents[3] / "PREREG.md"
+PREREG_V2_PATH = PREREG_PATH.with_name("PREREG_v2.md")
+CAUSE_LABELS = (("cold: no instance existed", "cold_no_instance"),
+                ("cold: a parallel call needed a second instance", "cold_parallel"),
+                ("waited for a prewarm that arrived late", "prewarm_wait"),
+                ("served warm", "warm"))
 
 
 def sanity_checks(records: list[dict], man: dict, prereg_text: str) -> list[dict]:
@@ -141,18 +146,81 @@ def sanity_checks(records: list[dict], man: dict, prereg_text: str) -> list[dict
     return out
 
 
-def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -> str:
+def share_cost_tables(records: list[dict], workloads: list[str]) -> list[str]:
+    """prereg-v2 section 8: cold-call share beside p95, and the cost of plan_width, plan_all and
+    keep_warm. Descriptive, no verdict."""
+    idx = A.index_records([r for r in records if r["side"] == "main"])
+    rows = []
+    for p in sorted({r["policy"] for r in records}):
+        row = [p]
+        for w in workloads:
+            key = ("main", w, p, *A.HEADLINE, "base")
+            m, lo, hi = A.p95_summary(idx, key)
+            share = np.mean([r["n_cold_calls"] / r["n_calls"] for r in idx[key].values()])
+            row.append(f"{ms(m)} {ci_text(lo, hi)}; cold {share * 100:.1f}%")
+        rows.append(row)
+    note = ("p95 (ms, mean over seeds, 95% CI); cold = share of calls that were cold, mean over "
+            "seeds. p95 can only move while more than 5% of the calls are cold, so a policy whose "
+            "cold share is within 2 points of 5% has a p95 that is sensitive to small changes "
+            "(`PREREG_v2.md` section 8).\n")
+    out = ["## p95 with cold-call share beside it (headline cell; descriptive)\n", note,
+           table(["policy"] + workloads, rows)]
+    rows = []
+    for w in workloads:
+        base = np.array([idx[("main", w, "all_separate", *A.HEADLINE, "base")][s]["mcp_usd"]
+                         for s in sorted(idx[("main", w, "all_separate", *A.HEADLINE, "base")])])
+        for p in ("all_separate", "plan_all", "plan_width", "keep_warm"):
+            runs = idx[("main", w, p, *A.HEADLINE, "base")]
+            seeds = sorted(runs)
+            mcp = np.array([runs[s]["mcp_usd"] for s in seeds])
+            tot = np.array([runs[s]["total_usd"] for s in seeds])
+            rs = A.resamples(len(seeds))
+            lo, hi = A.ci(mcp[rs].mean(axis=1) / base[rs].mean(axis=1))
+            ratio = f"{mcp.mean() / base.mean():.2f} [{lo:.2f}, {hi:.2f}]"
+            pre = np.mean([runs[s]["prewarms"] for s in seeds])
+            cs = np.mean([runs[s]["cold_starts"] for s in seeds])
+            rows.append([w, p, f"{mcp.mean() * 1e6:,.1f}", ratio, f"{tot.mean() * 1e6:,.1f}",
+                         f"{pre:,.0f}", f"{cs:,.0f}"])
+    out += ["## Cost of the extra instances (headline cell; descriptive)\n",
+            table(["workload", "policy", "MCP cost (micro-USD per replication)",
+                   "MCP cost ratio vs all_separate [seed CI]", "total cost (micro-USD)",
+                   "prewarms", "cold starts"], rows)]
+    return out
+
+
+def cause_tables(causes: dict) -> list[str]:
+    note = ("Calls per replication (share of all calls), mean over seeds. Derived from each run's "
+            "recorded calls; every replay was checked against its run hash. 'Parallel' = another "
+            "call to the same function, issued earlier, was still in flight. 'Waited for a prewarm' "
+            "= the call joined an instance a prewarm was still starting.\n")
+    out = ["## Why calls were not warm (headline cell; descriptive)\n", note]
+    for w, per in causes["workloads"].items():
+        policies = list(per)
+        rows = [[label] + [f"{per[p]['mean'][key]:,.1f} ({per[p]['share'][key] * 100:.1f}%)"
+                           for p in policies] for label, key in CAUSE_LABELS]
+        rows.append(["all calls"] + [f"{per[p]['mean']['calls']:,.1f}" for p in policies])
+        out += [f"### {w}\n", table(["calls per replication"] + policies, rows)]
+    return out
+
+
+def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "",
+           causes: dict | None = None) -> str:
+    v2 = man.get("design") == "v2"
+    primary = A.PRIMARY_V2 if v2 else A.PRIMARY
+    hypotheses = A.HYPOTHESES_V2 if v2 else A.HYPOTHESES
     idx = A.index_records(records)
     workloads = man["workloads"]
     clusters = man["main_pool_clusters"]
     tasks = sorted(set(clusters))
     task_of_pool = np.array([tasks.index(c) for c in clusters])
     counts = A.task_resamples(len(tasks))
-    out = [f"# E1 report ({man['mode']} run; EMULATED)\n"]
+    title = "E1-v2 report (fresh tasks, prereg-v2)" if v2 else "E1 report"
+    out = [f"# {title} ({man['mode']} run; EMULATED)\n"]
     out.append("Every number below is emulated: recorded agent traces replayed through the emulator "
                "with assumed constants. None is a measured Lambda result. The oracle is a latency "
                "upper bound; its cost is never reported. The Actor treats the plan as guidance, not "
-               "a rule. Pre-registration: `PREREG.md`, tag `prereg-v1`.\n")
+               "a rule. Pre-registration: " + ("`PREREG_v2.md`, tag `prereg-v2`" if v2
+                                                  else "`PREREG.md`, tag `prereg-v1`") + ".\n")
     if man["mode"] != "real":
         out.append("**SYNTHETIC RUN: fake traces, a test of the code, not a result.**\n")
     checks = sanity_checks(records, man, prereg_text)
@@ -163,18 +231,19 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -
                f"`{man['git_head']}`. Seeds {man['seeds'][0]} to {man['seeds'][1]}, "
                f"{man['n_tasks']} tasks per replication.\n")
 
-    v = A.verdicts(idx, "main", workloads)
+    v = A.verdicts(idx, "main", workloads, hypotheses)
     out.append("## Baseline cold share and counted workloads (headline cell, `all_separate`)\n")
     out.append(table(["workload", "cold share", "counts (>= 5%)"],
                      [[w, f"{v['cold_share'][w] * 100:.1f}%", "yes" if v["counted"][w] else "no"]
                       for w in workloads]))
-    out.append("## Verdicts (headline cell cold 300 ms, keep-alive 300 s; PREREG sections 9 and 13)\n")
+    out.append("## Verdicts (headline cell cold 300 ms, keep-alive 300 s; PREREG sections 9 and 13"
+               + ("; R1 to R3 replicate the v1 hypotheses on the fresh tasks)\n" if v2 else ")\n"))
     rows = []
-    for h in A.HYPOTHESES:
+    for h in hypotheses:
         r = v[h]
         per = ", ".join(f"{w}: {'yes' if r['per_workload'][w]['supported'] else 'no'}"
                         + ("" if v["counted"][w] else " (not counted)") for w in workloads)
-        rows.append([h, " and ".join(A.HYPOTHESES[h]), per, r["status"].upper()])
+        rows.append([h, " and ".join(hypotheses[h]), per, r["status"].upper()])
     out.append(table(["hypothesis", "comparison", "supported per workload", "verdict"], rows))
 
     out.append("## Primary comparisons at the headline cell (main side)\n")
@@ -185,7 +254,7 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -
                "cost dominates it.\n")
     for w in workloads:
         rows = []
-        for a, b in A.PRIMARY:
+        for a, b in primary:
             c = A.compare(idx, "main", w, *A.HEADLINE, a, b)
             tb = A.task_bootstrap(pooled(calls, w, a, task_of_pool),
                                   pooled(calls, w, b, task_of_pool), counts)
@@ -195,6 +264,10 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -
                           "d [task CI]", "total cost ratio", "MCP cost ratio", "guardrail",
                           "status"], rows))
 
+    if v2:
+        out += share_cost_tables(records, workloads)
+        if causes is not None:
+            out += cause_tables(causes)
     out.append("## p95 by policy at the headline cell (ms, mean over seeds, 95% CI)\n")
     rows = []
     for p in sorted({r["policy"] for r in records}):
@@ -207,7 +280,7 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -
 
     out.append("## Map over the grid (every cell; relative reduction and status; not part of the "
                "verdict)\n")
-    for a, b in A.PRIMARY:
+    for a, b in primary:
         for w in workloads:
             m = A.cell_map(idx, "main", w, a, b, man["colds"], man["keeps"])
             rows = [[f"cold {c:g} ms"] + [f"{pct(m[(c, k)]['rel_reduction'])} {m[(c, k)]['status']}"
@@ -221,7 +294,7 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -
         out.append(f"## Secondary: {side} ({SIDE_NOTE[side]})\n")
         rows = []
         for w in workloads:
-            for a, b in A.PRIMARY:
+            for a, b in primary:
                 rows.append([w] + comp_row(A.compare(idx, side, w, *A.HEADLINE, a, b)))
         out.append(table(["workload", "comparison", "p95 A", "p95 B", "d [seed CI]",
                           "rel. reduction", "total cost ratio", "MCP cost ratio", "guardrail",
@@ -232,7 +305,7 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -
     out.append("## Sensitivity to the non-grid assumptions (headline cell, one change at a time)\n")
     rows = []
     for w in workloads:
-        for a, b in A.PRIMARY:
+        for a, b in primary:
             row = [w, f"{a} vs {b}"]
             for var, _ in VARIANT_COLUMNS:
                 c = A.compare(idx, "main", w, *A.HEADLINE, a, b, variant=var)
@@ -242,7 +315,7 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -
 
     out.append("## Per-task breakdown (headline cell, calls pooled over seeds, p95 in ms)\n")
     for w in workloads:
-        for a, b in A.PRIMARY:
+        for a, b in primary:
             pa = A.per_task_p95(pooled(calls, w, a, task_of_pool), len(tasks))
             pb = A.per_task_p95(pooled(calls, w, b, task_of_pool), len(tasks))
             out.append(f"### {a} vs {b}, {w}\n")
@@ -258,12 +331,16 @@ def main(argv=None) -> None:
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
     records, man, calls = load_run(Path(args.folder))
-    prereg = PREREG_PATH.read_text(encoding="utf-8")
+    v2 = man.get("design") == "v2"
+    prereg = (PREREG_V2_PATH if v2 else PREREG_PATH).read_text(encoding="utf-8")
+    causes_file = Path(args.folder) / "causes.json"
+    causes = json.loads(causes_file.read_text(encoding="utf-8")) if v2 and causes_file.exists() \
+        else None
     failed = [c for c in sanity_checks(records, man, prereg) if not c["ok"]]
     if failed:  # stop: no report is written when a sanity check fails
         sys.exit("SANITY CHECK FAILED, no report written:\n" + "\n".join(
             f"  {c['name']}: {c['detail']}" for c in failed))
-    Path(args.out).write_text(render(records, man, calls, prereg), encoding="utf-8",
+    Path(args.out).write_text(render(records, man, calls, prereg, causes), encoding="utf-8",
                               newline="\n")
     print(f"wrote {args.out}")
 

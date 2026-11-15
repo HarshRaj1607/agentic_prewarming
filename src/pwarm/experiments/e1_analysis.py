@@ -20,6 +20,10 @@ PRIMARY = (("plan_all", "all_separate"), ("plan_score", "all_merged"),
            ("plan_score", "plan_all"), ("plan_score", "history_only"))
 HYPOTHESES = {"H1": ("plan_all vs all_separate",), "H2": ("plan_score vs all_merged",),
               "H3": ("plan_score vs plan_all", "plan_score vs history_only")}
+# prereg-v2: H4 and H5 are new; R1 to R3 replicate H1 to H3 on the fresh tasks (same rules)
+PRIMARY_V2 = (*PRIMARY, ("plan_width", "plan_all"), ("plan_width", "keep_warm"))
+HYPOTHESES_V2 = {"H4": ("plan_width vs plan_all",), "H5": ("plan_width vs keep_warm",),
+                 "R1": HYPOTHESES["H1"], "R2": HYPOTHESES["H2"], "R3": HYPOTHESES["H3"]}
 
 
 def resamples(n: int, seed: int = 0, n_resamples: int = N_RESAMPLES) -> np.ndarray:
@@ -127,6 +131,11 @@ def cold_share(idx: dict, side: str, workload: str, cold=HEADLINE[0], keep=HEADL
 def hypothesis_at(idx: dict, side: str, workload: str, h: str) -> dict:
     """Is hypothesis h supported at this workload's headline cell?"""
     c, k = HEADLINE
+    h = {"R1": "H1", "R2": "H2", "R3": "H3"}.get(h, h)
+    if h == "H4" or h == "H5":
+        other = "plan_all" if h == "H4" else "keep_warm"
+        x = compare(idx, side, workload, c, k, "plan_width", other)
+        return {"supported": x["win"], "comparisons": [x]}
     if h == "H1":
         cmp = [compare(idx, side, workload, c, k, "plan_all", "all_separate")]
         return {"supported": cmp[0]["win"], "comparisons": cmp}
@@ -141,12 +150,12 @@ def hypothesis_at(idx: dict, side: str, workload: str, h: str) -> dict:
     return {"supported": bool(all(x["win"] for x in cmp)), "comparisons": cmp}
 
 
-def verdicts(idx: dict, side: str, workloads: list[str]) -> dict:
+def verdicts(idx: dict, side: str, workloads: list[str], hypotheses: dict = HYPOTHESES) -> dict:
     """PREREG section 9: only workloads with baseline cold share >= 5% at the headline cell count;
     supported if it holds in at least 2 counted workloads; 'not testable' if fewer than 2 count."""
     counted = {w: cold_share(idx, side, w) >= MIN_COLD_SHARE for w in workloads}
     out = {"counted": counted, "cold_share": {w: cold_share(idx, side, w) for w in workloads}}
-    for h in HYPOTHESES:
+    for h in hypotheses:
         per_w = {w: hypothesis_at(idx, side, w, h) for w in workloads}
         n_counted = sum(counted.values())
         n_supported = sum(per_w[w]["supported"] for w in workloads if counted[w])

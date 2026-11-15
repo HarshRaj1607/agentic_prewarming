@@ -2,6 +2,8 @@
 
 **STATUS: DRAFT (2026-11-15). NOT FROZEN. NOT TAGGED.** Harsh has not approved it. No fresh task has been written or hashed, and no fresh trace exists. The tag `prereg-v2` is created only after Harsh says so. Nothing in this file has been run on fresh data.
 
+**Update 2026-11-15.** Harsh approved with answers Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a (section 10), and added one rule to section 5: he reviews the fresh tasks for format and clarity only, never to change how parallel they are. Still a draft until he says freeze.
+
 Everything below is emulated: recorded agent traces replayed through the deterministic emulator with assumed constants. No number is a measured Lambda result. `PREREG.md` (tag `prereg-v1`) stays as it is: v1 is not redone and v1 results are not changed.
 
 ## 1. What this file fixes
@@ -41,8 +43,8 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 
 - **What.** 24 new tasks, 8 per app (logs, report, research), in `config/fresh_tasks.yaml`, same schema as `config/apps.yaml` and same tools. Ids continue the v1 numbering: `logs-9` to `logs-16`, `report-9` to `report-16`, `research-9` to `research-16`, so no trace id collides with a v1 id (the duplicate-id guard would refuse a mixed pool).
 - **Mix, as in v1.** Per app: 3 tasks needing one or two calls, 3 chained tasks (2 to 3 calls), 1 long chain (at least 4 calls), 1 vague or out-of-scope request. All data the task needs is bundled or in the query.
-- **Who and how.** Written from a written brief (the mix above and the v1 task header) by someone who has not seen any `plan_width` result, and reviewed by Harsh. Tasks are not chosen, edited or filtered for how many parallel calls they cause or for any effect on a policy. The list is frozen and hashed (SHA-256 of the file as committed, LF endings) before any trace is collected: `TODO (filled when Harsh says the list is hashed)`.
-- **Traces.** Same agent code, prompts, models (`claude-haiku-5-5`, 5 repetitions; `claude-sonnet-5-5`, 2 repetitions) and local MCP servers as the v1 main corpus; the git commit used and a SHA-256 of every trace file are recorded at the freeze: `TODO`. One collection run. A trace that failed because of the infrastructure (network or API error, not agent behaviour) may be repeated once for the same task and repetition, and every such case is disclosed. Failed, incomplete and no-call traces are kept, as in v1 (P7).
+- **Who and how.** Written by Ishita from a written brief (the mix above and the v1 task header). Ishita has not seen any `plan_width` result. Harsh reviews the tasks **for format and clarity only, never to change how parallel they are**; the agent does not write, edit or filter them. Tasks are not chosen, edited or filtered for how many parallel calls they cause or for any effect on a policy. The list is frozen and hashed before any trace is collected. Task list SHA-256 (of `config/fresh_tasks.yaml` as committed, LF endings): `TODO (filled when Harsh says the list is hashed)`.
+- **Traces.** Same agent code, prompts, models (`claude-haiku-5-5`, 5 repetitions; `claude-sonnet-5-5`, 2 repetitions) and local MCP servers as the v1 main corpus; the git commit used and the SHA-256 of every trace file are recorded at the freeze. Trace files SHA-256 (of the sorted list of `name:sha256` lines of `data/traces/fresh/*.jsonl`, as printed by `python -m pwarm.experiments.e1_run --hash-fresh`): `TODO`. Agent code commit: `TODO`. One collection run. A trace that failed because of the infrastructure (network or API error, not agent behaviour) may be repeated once for the same task and repetition, and every such case is disclosed. Failed, incomplete and no-call traces are kept, as in v1 (P7).
 - **Used once.** The fresh tasks are used for exactly this test. No policy, parameter, constant, workload, grid cell or rule is changed after any result on them is seen. If a bug is found, it is reported before it is fixed, any rerun is logged in `docs/decisions.md` as post-hoc and labelled, and the first run stays in the record. After this test the fresh tasks are ordinary data, no longer held out for any later idea.
 - **Cost.** The whole spend ledger of the project so far (pilot, smoke and main corpus) is about $0.98, so 24 tasks x (5 Haiku + 2 Sonnet) repetitions is expected to cost well under a few dollars. The spend ledger and abort rule of the v1 collection apply.
 
@@ -57,7 +59,7 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 
 - **Policies (9):** the eight v1 policies and `plan_width`, built by `build_policy` with `config/policies.yaml`. `plan_width` has no entry there because it has no parameter. `oracle` stays a latency bound with no cost reported.
 - **Runs:** 3 workloads x 9 policies x 4 cold starts x 3 keep-alives x 30 seeds = 9,720 runs; the Sonnet headline cell, 3 x 9 x 30 = 810; the sensitivity cell (warm overhead 5 and 20 ms, ping 1 and 10 ms, one change at a time, 7 policies) = 2,520. A rerun gives identical hashes. Every number is labelled emulated.
-- **Runner:** `e1_run` extended with a `fresh` design (fit = v1 Haiku traces, replay = fresh traces), tested on synthetic traces only and frozen with the tag. The freeze check refuses to run real mode unless `prereg-v2` exists and the frozen files, the task list and the trace files match their recorded hashes.
+- **Runner:** `e1_run --real-fresh` (design `v2`: fit = v1 Haiku traces, replay = fresh traces; sides `main` and `sonnet` only, no swapped side), tested on synthetic traces only (`--synthetic-fresh`) and committed before the freeze. Its freeze check refuses to run unless the tag `prereg-v2` exists, `PREREG_v2.md`, `config/fresh_tasks.yaml` and the v1 frozen files are unchanged since that tag, and the task-list hash and the trace-files hash recorded in this file equal the files on disk. The run also computes the cause breakdown of section 8 and checks each replayed run hash against the run's own.
 - **Order of work:** (1) Harsh approves this draft; (2) the task list is written, reviewed, hashed; (3) traces are collected; (4) with no policy run on them, the baseline cold share of `all_separate` and the share of parallel calls are computed and written into this file (as v1 did for the test split); (5) this file is frozen and tagged `prereg-v2`; (6) the runner is run once; (7) the report is written with the sanity checks of v1 at the top (cold share equal to the frozen table, oracle p95 at most every other policy's in every run, identical arrivals for every policy).
 
 ## 8. Reporting (descriptive additions)
@@ -91,7 +93,7 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 - **Fewer parallel calls:** if the fresh traces have few parallel calls, `plan_width` and `plan_all` will not differ and H4 will not be supported. In the v1 corpus 175 of 492 tool calls overlap another call of the same task.
 - **Carried over from `PREREG.md` section 11:** `keep_warm`'s idle cost after the last task is not counted; two concurrent calls to a cold function each pay a cold start; at a 100 ms cold start `plan_score` never prewarms; `fusion_rule` and `history_only` are simplified stand-ins. The Actor treats the plan as guidance, not a rule.
 
-## 10. Open decisions for Harsh (none is final)
+## 10. Decisions (answered by Harsh 2026-11-15: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a)
 
 | Id | Question | Options | Recommendation |
 | --- | --- | --- | --- |
@@ -103,6 +105,18 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 | Q6 | Headline cell | (a) unchanged, cold 300 ms, keep-alive 300 s; (b) other | (a). Changing it after seeing v1 results would be choosing the cell |
 | Q7 | Variant | (a) A (planned entries per function); (b) B (distinct planned tools) | (a). Same emulated results on train, shorter rule; B covered 27 of 30 needed extra instances against A's 30 |
 
-## 11. Before the freeze
+## 11. Baseline on the fresh traces (filled after collection, before the freeze, with no policy run)
 
-Harsh answers Q1 to Q7 and approves. Then, in order: the task list is written, reviewed and hashed (Harsh says so); traces are collected; the fill-ins marked `TODO` above (task-list hash, trace hashes, code commit, baseline cold share on the fresh traces, share of parallel calls) are written; the DRAFT banner is removed; the file is committed; and `prereg-v2` is tagged only when Harsh says so.
+Baseline cold share of `all_separate` at the headline cell, cold start 300 ms, keep-alive 300 s, mean over 30 seeds, emulated (same table form as `PREREG.md` section 7; the report's first sanity check compares the run with it):
+
+| Workload | keep-alive 60 s | 300 s (headline) | 900 s |
+| --- | --- | --- | --- |
+| steady | TODO | **TODO** (TODO to TODO) | TODO |
+| sparse | TODO | **TODO** (TODO to TODO) | TODO |
+| bursty | TODO | **TODO** (TODO to TODO) | TODO |
+
+Share of tool calls that overlap another call of the same task in the fresh traces: `TODO` (v1: 175 of 492).
+
+## 12. Before the freeze
+
+Remaining order, after Harsh has approved: the task list is written by Ishita, reviewed for format and clarity, and hashed (Harsh says so); traces are collected; the fill-ins marked `TODO` above (task-list hash, trace hashes, code commit, baseline cold share on the fresh traces, share of parallel calls) are written; the DRAFT banner is removed; the file is committed; and `prereg-v2` is tagged only when Harsh says so.

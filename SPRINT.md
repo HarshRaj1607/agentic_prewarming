@@ -334,6 +334,10 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Done: tests, policy, registry entry, mutation checks, v1 hashes re-verified (whole E1 re-run), train-only estimate, `PREREG_v2.md` draft. Not frozen, not tagged; no fresh task written, no fresh trace collected; E1-v2 runner not built.
 - Handoff: Harsh answers Q1 to Q7 in `PREREG_v2.md`, then says when the task list is hashed.
 
+### 2026-11-15 (eighth), v2 runner (agent, branch `harsh/e1-fresh`)
+- Done: Harsh's answers Q1 to Q7 and the review-rule addition written into `PREREG_v2.md`; `e1_run` fresh design, v2 analysis and report, cause breakdown, freeze check for v2, all tested on synthetic traces only (390 tests pass, lint clean). Not frozen, not tagged; no fresh task or trace.
+- Handoff: Ishita writes `config/fresh_tasks.yaml`; Harsh reviews format and clarity only and says when the list is hashed. Then: collect traces (one run), compute the baseline table with no policy run, fill the TODOs, freeze.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
