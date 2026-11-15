@@ -315,6 +315,11 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 ### 2026-11-15 (third), card SC-07 (freeze), agent (Claude)
 - Done: `PREREG.md` frozen and tagged `prereg-v1` (section 12 line added, banner removed). Next: E1 runner on synthetic traces only; E1 on the real test split waits for Harsh's go; E2 not started.
 
+### 2026-11-15 (fourth), E1 runner (SC-07, second half), agent (Claude), branch `harsh/e1-runner`
+- Done: runner, statistics, report and synthetic corpus built and tested on synthetic traces only (307 tests pass, lint clean). Timing measured on real train traces (discarded). Not merged.
+- Not done: E1 on the real test traces (waits for Harsh's go); E2 not started; `make e1` target not wired; the bootstrap and report are only exercised on synthetic data.
+- Handoff: Harsh reads the plan and run-time estimate in the chat, merges `harsh/e1-runner`, and says go.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
