@@ -398,7 +398,7 @@ def test_report_is_labelled_and_never_prints_an_oracle_cost(tmp_path, design, ru
         assert heading in text
     oracle_rows = [ln for ln in text.splitlines() if ln.startswith("| oracle")]
     assert len(oracle_rows) == 1 and "$" not in oracle_rows[0]  # only its p95 row, no cost
-    assert "oracle" not in text.split("## p95 by policy")[0].split("Pre-registration")[1]
+    assert all("$" not in ln for ln in text.splitlines() if "oracle" in ln)
 
 
 def test_results_files_round_trip(tmp_path, design, run):
@@ -446,3 +446,91 @@ def test_the_split_hash_is_read_from_prereg():
     assert R.prereg_split_hash(text) == "ab" * 32
     with pytest.raises(ValueError):
         R.prereg_split_hash("no hash here")
+
+
+# ---------- sanity checks at the top of the report ----------
+
+def sanity_records():
+    """Tiny hand-made records: oracle, plan_all and all_separate, two seeds, one cell."""
+    out = []
+    for s in range(2):
+        for pol, p95 in (("oracle", 50.0), ("plan_all", 80.0), ("all_separate", 100.0)):
+            r = rec("steady", pol, s, p95, n_calls=1000, n_cold=65 if pol == "all_separate" else 0)
+            r["arrivals_hash"] = f"h{s}"
+            out.append(r)
+    return out
+
+
+def test_sanity_checks_pass_on_consistent_records():
+    from pwarm.experiments.e1_report import sanity_checks
+    checks = sanity_checks(sanity_records(), {"mode": "synthetic", "workloads": ["steady"]}, "")
+    assert [c["ok"] for c in checks] == [True, True, True]
+
+
+def test_sanity_check_fails_when_the_oracle_is_slower_than_another_policy():
+    from pwarm.experiments.e1_report import sanity_checks
+    recs = sanity_records()
+    recs[0]["p95_ms"] = 90.0                          # oracle 90 > plan_all 80 in seed 0
+    checks = sanity_checks(recs, {"mode": "synthetic", "workloads": ["steady"]}, "")
+    assert [c["ok"] for c in checks] == [True, False, True]
+
+
+def test_sanity_check_fails_when_arrivals_differ_between_policies():
+    from pwarm.experiments.e1_report import sanity_checks
+    recs = sanity_records()
+    recs[1]["arrivals_hash"] = "other"
+    checks = sanity_checks(recs, {"mode": "synthetic", "workloads": ["steady"]}, "")
+    assert [c["ok"] for c in checks] == [True, True, False]
+
+
+FROZEN_TABLE = """| Workload | keep-alive 60 s | 300 s (headline) | 900 s |
+| steady | 35.4% | **6.5%** (4.7 to 8.3) | 2.3% |
+"""
+
+
+def test_cold_share_check_compares_with_the_frozen_table_in_real_mode():
+    from pwarm.experiments.e1_report import sanity_checks
+    recs = []
+    for keep, share in ((60.0, 354), (300.0, 65), (900.0, 23)):
+        for s in range(2):
+            r = rec("steady", "all_separate", s, 100.0, keep=keep, n_calls=1000, n_cold=share)
+            r["arrivals_hash"] = "h"
+            recs.append(r)
+    man = {"mode": "real", "workloads": ["steady"]}
+    # mean 6.5, min 6.5, max 6.5 here, but the frozen row says 4.7 to 8.3: must fail on min and max
+    checks = sanity_checks(recs, man, FROZEN_TABLE)
+    assert checks[0]["ok"] is False and "min" in checks[0]["detail"] and "max" in checks[0]["detail"]
+    ok_table = FROZEN_TABLE.replace("(4.7 to 8.3)", "(6.5 to 6.5)")
+    assert sanity_checks(recs, man, ok_table)[0]["ok"] is True
+
+
+def test_the_frozen_prereg_table_is_parsed():
+    from pwarm.experiments.e1_report import PREREG_PATH, PREREG_ROW
+    rows = {m[1]: m.groups()[1:] for m in PREREG_ROW.finditer(PREREG_PATH.read_text(encoding="utf-8"))}
+    assert rows == {"steady": ("35.4", "6.5", "4.7", "8.3", "2.3"),
+                    "sparse": ("70.9", "63.9", "57.8", "70.0", "49.6"),
+                    "bursty": ("26.3", "15.1", "7.4", "23.2", "4.4")}
+
+
+def test_report_cli_writes_nothing_when_a_check_fails(tmp_path, design, run):
+    from pwarm.experiments import e1_report
+    records, calls = run
+    bad = [dict(r) for r in records]
+    for r in bad:
+        if r["policy"] == "oracle":
+            r["p95_ms"] += 1e6
+    R.write_outputs(tmp_path / "e1", design, bad, calls, "synthetic", {})
+    with pytest.raises(SystemExit, match="SANITY CHECK FAILED"):
+        e1_report.main([str(tmp_path / "e1"), "--out", str(tmp_path / "report.md")])
+    assert not (tmp_path / "report.md").exists()
+
+
+def test_every_run_record_carries_the_arrivals_hash_and_the_report_shows_the_checks(tmp_path,
+                                                                                     design, run):
+    records, calls = run
+    assert all(len(r["arrivals_hash"]) == 64 for r in records)
+    R.write_outputs(tmp_path / "e1", design, records, calls, "synthetic", {})
+    recs, man, c = load_run(tmp_path / "e1")
+    text = render(recs, man, c)
+    assert text.index("Sanity checks") < text.index("Verdicts")
+    assert text.count("PASS") >= 3 and "FAIL" not in text

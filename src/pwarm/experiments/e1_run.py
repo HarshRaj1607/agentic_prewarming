@@ -106,6 +106,9 @@ def run_chunk(chunk: tuple, d: Design | None = None) -> tuple[list[dict], dict]:
     pool_index = {t.task_id: i for i, t in enumerate(pool)}
     arrivals = make_arrivals(pool, d.workloads[workload], d.n_tasks, seed)
     arrival_pool = [pool_index[a.trace.task_id] for a in arrivals]
+    # one hash of the arrivals (which trace, when) so the report can prove every policy saw the same ones
+    arrivals_hash = hashlib.sha256(
+        "|".join(f"{a.trace.task_id}@{a.arrival_ms!r}" for a in arrivals).encode("utf-8")).hexdigest()
     records, calls = [], {}
     for policy_name, cold, keep, variant in cells_for(side_name, d):
         policy = build_policy(policy_name, d.mem, d.app_tools, keep, d.params)
@@ -121,6 +124,7 @@ def run_chunk(chunk: tuple, d: Design | None = None) -> tuple[list[dict], dict]:
             "prewarms": res.prewarm_count, "cold_starts": res.cold_start_count,
             "mcp_usd": res.mcp_cost_usd, "actor_usd": res.actor_cost_usd,
             "total_usd": res.total_cost_usd,  # None for the oracle: its cost is never reported
+            "arrivals_hash": arrivals_hash,
             "hash": hashlib.sha256(result_to_json(res).encode("utf-8")).hexdigest()})
         if side_name == "main" and (cold, keep) == HEADLINE and variant == "base":
             calls[(workload, policy_name, seed)] = (

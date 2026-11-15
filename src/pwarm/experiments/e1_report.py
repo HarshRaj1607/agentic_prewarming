@@ -5,6 +5,9 @@ records (nothing typed by hand). EMULATED. The oracle's cost is never printed.
 """
 import argparse
 import json
+import re
+import sys
+from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -74,7 +77,71 @@ def table(header: list[str], rows: list[list[str]]) -> str:
     return "\n".join(lines) + "\n"
 
 
-def render(records: list[dict], man: dict, calls: dict) -> str:
+PREREG_ROW = re.compile(r"^\| (steady|sparse|bursty) \| ([\d.]+)% \| \*\*([\d.]+)%\*\* "
+                        r"\(([\d.]+) to ([\d.]+)\) \| ([\d.]+)% \|", re.MULTILINE)
+PREREG_PATH = Path(__file__).resolve().parents[3] / "PREREG.md"
+
+
+def sanity_checks(records: list[dict], man: dict, prereg_text: str) -> list[dict]:
+    """Three checks that must pass before any result is read (Harsh's instruction):
+    (1) baseline cold share per workload against the frozen PREREG section 7 table;
+    (2) oracle p95 is at most every other policy's, in every run and so in every cell;
+    (3) every policy replayed identical arrivals for a given side, workload and seed."""
+    idx = A.index_records(records)
+    name1 = "1. cold share equals the frozen PREREG section 7 table"
+    out = []
+    if man["mode"] != "real":
+        out.append({"name": name1, "ok": True,
+                    "detail": "skipped: synthetic run (the frozen table describes the real test split)"})
+    else:
+        want = {m[1]: m.groups()[1:] for m in PREREG_ROW.finditer(prereg_text)}
+        bad, lines = [], []
+        for w in man["workloads"]:
+            if w not in want:
+                bad.append(f"{w}: no row in PREREG")
+                continue
+            k60, head, lo, hi, k900 = want[w]
+            shares = [r["n_cold_calls"] / r["n_calls"]
+                      for r in idx[("main", w, "all_separate", 300.0, 300.0, "base")].values()]
+            got = {"60": f"{A.cold_share(idx, 'main', w, 300.0, 60.0) * 100:.1f}",
+                   "300": f"{np.mean(shares) * 100:.1f}", "min": f"{min(shares) * 100:.1f}",
+                   "max": f"{max(shares) * 100:.1f}",
+                   "900": f"{A.cold_share(idx, 'main', w, 300.0, 900.0) * 100:.1f}"}
+            exp = {"60": k60, "300": head, "min": lo, "max": hi, "900": k900}
+            lines.append(f"{w}: " + ", ".join(f"{k} {got[k]} (frozen {exp[k]})" for k in exp))
+            bad += [f"{w} {k}: {got[k]} != {exp[k]}" for k in exp if got[k] != exp[k]]
+        out.append({"name": name1, "ok": not bad,
+                    "detail": "; ".join(bad) if bad else "; ".join(lines)})
+    worst, n_cmp, bad = 0.0, 0, []
+    for key, runs in idx.items():
+        if key[2] != "oracle":
+            continue
+        for other_key, other in idx.items():
+            same_cell = (other_key[0], other_key[1], *other_key[3:]) == (key[0], key[1], *key[3:])
+            if other_key[2] == "oracle" or not same_cell:
+                continue
+            for seed, r in runs.items():
+                n_cmp += 1
+                gap = r["p95_ms"] - other[seed]["p95_ms"]
+                worst = max(worst, gap)
+                if gap > 1e-9:
+                    bad.append(f"{key[:2]} cold {key[3]:g} keep {key[4]:g} {other_key[2]} seed {seed}")
+    out.append({"name": "2. oracle p95 <= every other policy, in every run of every cell",
+                "ok": not bad,
+                "detail": (f"{n_cmp} comparisons, largest (oracle minus other) = {worst:.3g} ms"
+                           if not bad else f"fails: {bad[:5]}")})
+    seen: dict = defaultdict(set)
+    for r in records:
+        seen[(r["side"], r["workload"], r["seed"])].add(r["arrivals_hash"])
+    bad = [k for k, v in seen.items() if len(v) != 1]
+    out.append({"name": "3. identical arrivals for every policy and cell, per seed",
+                "ok": not bad,
+                "detail": (f"{len(seen)} (side, workload, seed) groups, one arrival hash each"
+                           if not bad else f"differ: {bad[:5]}")})
+    return out
+
+
+def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "") -> str:
     idx = A.index_records(records)
     workloads = man["workloads"]
     clusters = man["main_pool_clusters"]
@@ -88,6 +155,10 @@ def render(records: list[dict], man: dict, calls: dict) -> str:
                "a rule. Pre-registration: `PREREG.md`, tag `prereg-v1`.\n")
     if man["mode"] != "real":
         out.append("**SYNTHETIC RUN: fake traces, a test of the code, not a result.**\n")
+    checks = sanity_checks(records, man, prereg_text)
+    out.append("## Sanity checks (all must pass before any result is read)\n")
+    out.append(table(["check", "result", "detail"],
+                     [[c["name"], "PASS" if c["ok"] else "FAIL", c["detail"]] for c in checks]))
     out.append(f"Runs: {man['n_runs']}. Results hash: `{man['results_hash']}`. Git head: "
                f"`{man['git_head']}`. Seeds {man['seeds'][0]} to {man['seeds'][1]}, "
                f"{man['n_tasks']} tasks per replication.\n")
@@ -187,7 +258,13 @@ def main(argv=None) -> None:
     ap.add_argument("--out", required=True)
     args = ap.parse_args(argv)
     records, man, calls = load_run(Path(args.folder))
-    Path(args.out).write_text(render(records, man, calls), encoding="utf-8", newline="\n")
+    prereg = PREREG_PATH.read_text(encoding="utf-8")
+    failed = [c for c in sanity_checks(records, man, prereg) if not c["ok"]]
+    if failed:  # stop: no report is written when a sanity check fails
+        sys.exit("SANITY CHECK FAILED, no report written:\n" + "\n".join(
+            f"  {c['name']}: {c['detail']}" for c in failed))
+    Path(args.out).write_text(render(records, man, calls, prereg), encoding="utf-8",
+                              newline="\n")
     print(f"wrote {args.out}")
 
 
