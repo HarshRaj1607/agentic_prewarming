@@ -1,0 +1,40 @@
+{
+  "cell": [
+    300.0,
+    300.0
+  ],
+  "n_seeds": 30,
+  "policies": {
+    "keep_warm": {
+      "mean": {
+        "calls": 622.3,
+        "cold_no_instance": 0.0,
+        "cold_parallel": 133.96666666666667,
+        "prewarm_wait": 0.0,
+        "warm": 488.3333333333333
+      },
+      "share": {
+        "cold_no_instance": 0.0,
+        "cold_parallel": 0.2152766618458407,
+        "prewarm_wait": 0.0,
+        "warm": 0.7847233381541593
+      }
+    },
+    "plan_all": {
+      "mean": {
+        "calls": 622.3,
+        "cold_no_instance": 8.0,
+        "cold_parallel": 134.0,
+        "prewarm_wait": 0.03333333333333333,
+        "warm": 480.26666666666665
+      },
+      "share": {
+        "cold_no_instance": 0.012855535915153465,
+        "cold_parallel": 0.21533022657882053,
+        "prewarm_wait": 5.35647329798061e-05,
+        "warm": 0.7717606727730463
+      }
+    }
+  },
+  "workload": "sparse"
+}

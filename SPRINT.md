@@ -325,6 +325,11 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Not done: E2 (SC-08), the results write-up (SC-09), `docs/limitations.md`. Nothing interpreted beyond the frozen rules.
 - Handoff: Harsh reads `reports/e1.md` and decides on E2. Merge-conflict note: none open.
 
+### 2026-11-15 (sixth), card SC-08 (E2), agent (Claude)
+- Done: E2 run as frozen (1,890 runs, sanity checks passed), `reports/e2.md` and `reports/e2_manifest.json`; two labelled POST-HOC exploratory tables (keep_warm cost next to plan_all; causes of non-warm calls in sparse) with `reports/e2_causes.json`; logged in `docs/decisions.md`. Policies and emulator unchanged. 340 tests pass.
+- Not done: results write-up (SC-09), `docs/limitations.md`, paper notes.
+- Handoff: Harsh reads `reports/e2.md`.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
