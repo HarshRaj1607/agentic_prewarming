@@ -14,7 +14,7 @@ Rules I chose where the spec is silent (all in docs/decisions.md):
 """
 import heapq
 import math
-from collections import defaultdict
+from collections import Counter, defaultdict
 from types import MappingProxyType
 
 from pwarm.agent.trace import TaskTrace
@@ -94,6 +94,11 @@ class Emulator:
         self.graphs: dict[int, tuple] = {}
         self.tasks: list[TaskState] = []
         self.unfinished = 0
+        # Policies keep per-task state by task id, so two arrivals must never share one
+        counts = Counter(a.task_id for a in arrivals)
+        dup = sorted(i for i, n in counts.items() if n > 1)
+        if dup:
+            raise ValueError(f"duplicate task ids in the replay: {dup[:5]}")
         for a in arrivals:
             g = self.graphs.get(id(a.trace)) or self.graphs.setdefault(id(a.trace),
                                                                        build_graph(a.trace))

@@ -113,6 +113,9 @@ AWS credits are not needed and are not tracked as a blocker.
 - Check "From Plan to Action: How Well Do Agents Follow the Plan?" (arXiv 2604.12147); its page did not load.
 - Compare the draft against target-venue standards; list what is missing or should change.
 - Extra ideas, formulas and policy variants (for example a fancier drift model, fusion plus prewarming together).
+- Set-based drift rule for `plan_score` (added 2026-11-09): SPEC counts a repeat of a planned tool beyond its planned count as drift (multiset rule). E0 shows repeats are most of the drift (set coverage 0.986, multiset 0.894), so test a variant where only a tool absent from the plan counts as drift. Post-hoc variant only, after E1 and E2; not in `PREREG.md`.
+- App-aware history (added 2026-11-09): the shared Markov model (`src/pwarm/policies/markov.py`) is one table over all 12 tools and mixes the three apps, which share `calc` and `chart` tools. Condition the history on the task's app. Affects `plan_score` and `history_only` alike; not in SPEC, so only after the first results.
+- Cost test at the smallest cold start (added 2026-11-09): `p` is at most 1, so with `c_ms = 100` nothing is prewarmed at a 100 ms cold start (`plan_score` then equals `all_separate`). SPEC is kept as written for E1; the consequence is logged in `docs/decisions.md`. Consider a cost threshold that scales with the cold start, as a labelled post-hoc variant.
 - Optional real-Lambda validation if credits ever appear.
 - 2-page HiPC 2027 SRS version, workshop version, arXiv.
 
@@ -288,6 +291,50 @@ State: S3 done and merged; S4 done; S5 delegated except `plan_score`.
 Open risks: D6 unconfirmed; `NIKHIL_SPEC.md` NK-08 is blocked until `PREREG.md`.
 Needs from human: merge the two branches; confirm D6; go on the `plan_score` plan.
 Do not forget: label emulated results as emulated; the paper says the Actor treats the plan as guidance and that `lead_llm` was added post-hoc.
+
+### 2026-11-09, card SC-07 (first half: draft `PREREG.md`), agent (Claude), branch `harsh/prereg`
+- Done: added three backlog items (set-based drift rule, app-aware history, cost test at the smallest cold start). Wrote `PREREG.md` as a DRAFT (not frozen, not tagged): metric, guardrail, H1 to H3, policy list and parameters, constants and grid, workloads, split rule, E1 design, win rule, E2 and exploratory analyses, disclosures. Section 13 lists eight open decisions (P1 to P8) with options and a recommendation. Harsh approved `plan_score` and is merging PR #1 (`harsh/plan-score`) on GitHub himself; nothing merged locally.
+- Not verified: `config/workloads.yaml` does not exist; the workload values are proposals. The emulator speed (100 tasks in 0.05 s) is one local measurement with `all_separate`. It is not checked which tasks the split puts in the test set (the split does not exist yet).
+- Handoff: Harsh answers P1 to P8 (or says "go on all recommendations"). Then: fill the SHA-256 of `data/splits.json` (needs Nikhil's NK-01), write `config/workloads.yaml`, remove the DRAFT banner, commit, tag `prereg-v1`. Do not tag before he says.
+
+### 2026-11-10, card SC-07 (first half, `PREREG.md` draft updated), agent (Claude), branch `harsh/prereg`
+- Done: P1 to P8 recorded as decided; guardrail text says the MCP-only cost ratio is reported beside total cost and that the total-cost guardrail is weak (Actor cost is 10 to 28 times MCP cost, emulated); task-level cluster bootstrap added to section 9; `config/workloads.yaml`, `src/pwarm/emu/workloads.py` (6 tests) and `scripts/cold_share.py` written; baseline cold share at the headline cell (emulated, `all_separate` only): steady 6.8%, sparse 63.5%, bursty 15.3%; new open decision P9 (steady is marginal).
+- Not verified: cold share was computed on all 24 tasks, not the test split (it does not exist); the bootstrap is described, not implemented; the splits hash is still a TODO (waits for NK-01); the arrival values are assumptions.
+- Handoff: Harsh answers P9. After NK-01 is merged: fill the hash, recompute the cold share on the test split, remove the DRAFT banner, commit. Do not tag `prereg-v1` until Harsh says so.
+
+### 2026-11-15, cards NK-01 to NK-06 built by the agent for Nikhil, and `PREREG.md` hash filled, agent (Claude)
+- Done: split (`data/splits.json`, `src/pwarm/split.py`), `config/policies.yaml`, the seven baseline policies plus `registry.py`, shared no-lookahead and determinism tests, on branches `nikhil/split`, `nikhil/policies-simple`, `-fusion`, `-keepwarm`, `-history`, `-tests` (merge in that order; 260 tests pass on the last; lint clean). `PREREG.md`: hash filled, split lists and lopsidedness disclosed, cold share recomputed on the test split, new open decision P10. Not merged, not frozen, not tagged.
+- Not verified: no policy was run on the E1 workloads (no result exists); the walk-through of the new policies on one real trace is still to do; the bootstrap is not implemented; the NK-06 no-lookahead test uses one hand-built trace pair; `keep_warm` and `fusion_rule` behaviour on real traces was checked only for the layout.
+- Handoff: Harsh answers P9 and P10, reviews and merges the `nikhil/*` PRs (Nikhil can review them too, and take NK-07 and NK-08). Do not tag `prereg-v1` until Harsh says so.
+
+### 2026-11-15 (second), P9/P10 decided, `nikhil/*` and `harsh/prereg` merged into `main`, duplicate-id guard, agent (Claude)
+- Done: P9 (b) and P10 (a + c) written into `PREREG.md` with the swapped-sides run; the six `nikhil/*` branches and `harsh/prereg` merged into `main` locally in the order given and pushed (`make` is not installed here, so lint and tests were run as the Makefile does: `ruff check src tests`, `pytest -q`; 261 passed); duplicate-id guard on branch `harsh/guards` (265 passed); walk-through of `fusion_rule`, `keep_warm`, `history_only` on train-side traces (see `docs/decisions.md`).
+- Not verified: nothing run on test-split traces; the guard branch is not merged; the swapped-sides run and the bootstrap are described, not built.
+- Handoff: Harsh reviews the walk-through and says freeze or not. After "freeze": remove the DRAFT banner, commit, tag `prereg-v1`, then build the E1 runner with the task-level bootstrap and test it on synthetic traces only.
+
+### 2026-11-15 (third), card SC-07 (freeze), agent (Claude)
+- Done: `PREREG.md` frozen and tagged `prereg-v1` (section 12 line added, banner removed). Next: E1 runner on synthetic traces only; E1 on the real test split waits for Harsh's go; E2 not started.
+
+### 2026-11-15 (fourth), E1 runner (SC-07, second half), agent (Claude), branch `harsh/e1-runner`
+- Done: runner, statistics, report and synthetic corpus built and tested on synthetic traces only (307 tests pass, lint clean). Timing measured on real train traces (discarded). Not merged.
+- Not done: E1 on the real test traces (waits for Harsh's go); E2 not started; `make e1` target not wired; the bootstrap and report are only exercised on synthetic data.
+- Handoff: Harsh reads the plan and run-time estimate in the chat, merges `harsh/e1-runner`, and says go.
+
+### 2026-11-15 (fifth), card SC-07 (E1 run), agent (Claude)
+- Done: E1 run on the real test traces under `prereg-v1`: 19,800 runs, sanity checks passed, `reports/e1.md` and `reports/e1_manifest.json` written. Verdicts by the frozen rules: H1 not supported, H2 supported, H3 not supported. E2 not started.
+- Not done: E2 (SC-08), the results write-up (SC-09), `docs/limitations.md`. Nothing interpreted beyond the frozen rules.
+- Handoff: Harsh reads `reports/e1.md` and decides on E2. Merge-conflict note: none open.
+
+### 2026-11-15 (sixth), card SC-08 (E2), agent (Claude)
+- Done: E2 run as frozen (1,890 runs, sanity checks passed), `reports/e2.md` and `reports/e2_manifest.json`; two labelled POST-HOC exploratory tables (keep_warm cost next to plan_all; causes of non-warm calls in sparse) with `reports/e2_causes.json`; logged in `docs/decisions.md`. Policies and emulator unchanged. 340 tests pass.
+- Not done: results write-up (SC-09), `docs/limitations.md`, paper notes.
+- Handoff: Harsh reads `reports/e2.md`.
+
+Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
+State: draft written; E1 runner not started (NK-08 is blocked until the tag).
+Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
+Needs from human: decisions P1 to P8; merge PR #1.
+Do not forget: do not tag `prereg-v1` without his go; everything in E1 is emulated.
 
 ## 8. Handoff note template (end of every session)
 
