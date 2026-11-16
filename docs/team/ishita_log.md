@@ -25,9 +25,17 @@
 - Files changed: `paper/refs.bib`, `docs/team/ishita_log.md`.
 - Surprises or problems: The PASTE paper is cited by its arXiv record as `Parallelizing Tool Execution and LLM Generation for Low-Latency Agent Serving`; the short name PASTE is not used as the title there.
 - Handoff: IS-05 is ready for review on branch `ishita/refs`.
+
 ### 2026-11-11, card IS-06, Ishita
 - Done: Added a generic two-column LaTeX paper skeleton with all requested section headings, linked `paper/refs.bib`, and added a `make paper` target.
 - Checks run and results: Installed MiKTeX, ran `make paper` successfully, and generated a two-page `paper/main.pdf` containing all requested headings and the bibliography.
 - Files changed: `paper/main.tex`, `Makefile`, `.gitignore`, `docs/team/ishita_log.md`.
 - Surprises or problems: No LaTeX compiler was initially installed. MiKTeX emitted its update-check warning and normal underfull-box warnings, but `make paper` exited 0.
 - Handoff: IS-06 is ready for build validation on branch `ishita/paper-skeleton`, based on `origin/ishita/refs`.
+
+### 2026-11-15, card IS-03, Ishita
+- Done: Independently recomputed E0 set coverage and off-plan calls with `scripts/e0_check.py`, matching each tool call to the plan with the same Planner `iteration`.
+- Checks run and results: Independent result was 485 of 492 covered calls (`0.986`) and 52 of 492 off-plan calls. The report states 0.986 coverage and 52 of 492 off-plan calls; the numbers match. `make lint` passed, and `make test` passed with 116 tests.
+- Files changed: `scripts/e0_check.py`, `tests/test_e0_check.py`, `docs/team/ishita_log.md`.
+- Surprises or problems: The report did not explicitly state the iteration rule for coverage, so Harsh confirmed matching each call to its same-iteration plan before implementation.
+- Handoff: The independent E0 check is ready for review on branch `ishita/e0-check`.
