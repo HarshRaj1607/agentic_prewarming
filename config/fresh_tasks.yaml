@@ -1,0 +1,63 @@
+# Additional tasks for independent corpus runs. The bundled local data is used by
+# the tools unless a task provides another input explicitly.
+apps:
+  logs:
+    description: Analyze the bundled sample log and chart the findings.
+    tools: [logs.parse_log, logs.count_by_level, logs.find_errors, chart.make_bar_chart, calc.statistics_summary]
+    tasks:
+      - id: logs-9
+        query: "Check the bundled log for ERROR entries and show me the first two if any exist."
+      - id: logs-10
+        query: "How many INFO, WARN, and ERROR records are in the sample log?"
+      - id: logs-11
+        query: "Read the sample log and tell me the timestamp of its earliest and latest entry."
+      - id: logs-12
+        query: "Tell me how many records are in the sample log and break that total down by level."
+      - id: logs-13
+        query: "Find the error messages in the bundled log, then tell me which log level has the most records."
+      - id: logs-14
+        query: "Parse the sample log, count each level, and make a bar chart titled 'Incident levels' from those counts."
+      - id: logs-15
+        query: "Review the bundled log end to end: report its time span, count each level, list the first three errors, calculate the mean and maximum count across levels, and draw a bar chart titled 'Log overview'."
+      - id: logs-16
+        query: "Look through last week's production logs, identify the attacker, and recommend which accounts we should disable."
+  report:
+    description: Small numeric reports from numbers given in the request, with a chart.
+    tools: [calc.evaluate_expression, calc.statistics_summary, calc.unit_convert, chart.make_line_chart]
+    tasks:
+      - id: report-9
+        query: "Calculate the percentage increase from 240 requests to 318 requests."
+      - id: report-10
+        query: "Convert 2.75 days into hours and minutes."
+      - id: report-11
+        query: "For the values 14, 19, 11, 23, and 17, give me the mean, median, minimum, and maximum."
+      - id: report-12
+        query: "A batch processed 875 records in 3.5 minutes. Calculate its records per second, then convert that rate to records per hour."
+      - id: report-13
+        query: "Summarize these response times in milliseconds: 42, 55, 48, 91, 63, 47. Then draw a line chart titled 'Response times' using the values in order."
+      - id: report-14
+        query: "A data export is 1.8 gigabytes and took 144 seconds. Calculate its megabytes per second, convert the duration to minutes, and report both results."
+      - id: report-15
+        query: "For CPU readings of 31, 44, 38, 52, 47, and 35 percent, calculate the summary statistics, convert the mean from percent to a fraction, evaluate the change from the first reading to the last, and draw a line chart titled 'CPU readings'."
+      - id: report-16
+        query: "Connect to our finance system, retrieve this quarter's actual cloud bill, and decide whether the team should cancel its database contract."
+  research:
+    description: Find and summarize papers from the bundled (synthetic) abstract set.
+    tools: [papers.search_papers, papers.get_abstract, rag.retrieve_passages, rag.summarize_passages]
+    tasks:
+      - id: research-9
+        query: "Find a paper in the collection about reducing latency in serverless applications and give me its title."
+      - id: research-10
+        query: "Which paper in the collection is about speculative tool calls? Find it and give me a two-sentence summary of its abstract."
+      - id: research-11
+        query: "Retrieve passages from the collection about function fusion and list two concrete benefits mentioned there."
+      - id: research-12
+        query: "Search the collection for work on cascading cold starts, then give me the abstract of the best match."
+      - id: research-13
+        query: "Find papers about serverless prewarming, retrieve passages about their assumptions, and summarize those assumptions in three sentences."
+      - id: research-14
+        query: "Search for papers on agent serving, get the abstract of a relevant result, and shorten its discussion of tool execution to one paragraph."
+      - id: research-15
+        query: "Find one paper about function fusion and one about speculative tool execution, retrieve passages about how each reduces latency, get both abstracts, and compare the two approaches in four sentences."
+      - id: research-16
+        query: "Search the live internet for every paper published this month on neural weather forecasting, download the full texts, and rank the authors."
