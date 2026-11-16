@@ -43,7 +43,7 @@ async def main(args) -> int:
     cap = float(args.budget if args.budget is not None else os.environ.get("LLM_BUDGET_USD", "10"))
     if not model_id:
         raise SystemExit("no model: pass --model or set LLM_MODEL_ID in .env")
-    apps = yaml.safe_load((ROOT / "config" / "apps.yaml").read_text(encoding="utf-8"))["apps"]
+    apps = yaml.safe_load((ROOT / args.apps_file).read_text(encoding="utf-8"))["apps"]
     tasks = pick_tasks(apps, args.tasks)
 
     budget = Budget(cap, ROOT / "runs" / "spend_ledger.jsonl")
@@ -76,6 +76,8 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser()
     p.add_argument("--model", help="model id; default LLM_MODEL_ID from .env")
     p.add_argument("--tasks", default="all", help="comma-separated task ids, or 'all'")
+    p.add_argument("--apps-file", default="config/apps.yaml",
+                   help="file with the apps and tasks (config/fresh_tasks.yaml for prereg-v2)")
     p.add_argument("--reps", type=int, default=1)
     p.add_argument("--label", default="run", help="part of the output file name")
     p.add_argument("--out-dir", default="data/traces", help="folder for the trace file")
