@@ -380,3 +380,12 @@ def test_h4_compares_with_plan_all_and_h5_with_keep_warm_not_the_other_way_round
     idx = v2_idx({w: 150.0 for w in WORKLOADS}, plan_all=300.0, keep=100.0)
     v = A.verdicts(idx, "main", WORKLOADS, A.HYPOTHESES_V2)
     assert v["H4"]["status"] == "supported" and v["H5"]["status"] == "not supported"
+
+
+def test_the_trace_hash_is_the_same_with_crlf_or_lf_line_endings(tmp_path):
+    lf, crlf = tmp_path / "lf", tmp_path / "crlf"
+    lf.mkdir()
+    crlf.mkdir()
+    (lf / "a.jsonl").write_bytes(b"one\ntwo\n")
+    (crlf / "a.jsonl").write_bytes(b"one\r\ntwo\r\n")
+    assert R.fresh_traces_hash(lf) == R.fresh_traces_hash(crlf)

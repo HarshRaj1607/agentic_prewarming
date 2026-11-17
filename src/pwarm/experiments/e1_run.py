@@ -204,8 +204,11 @@ def check_frozen_inputs() -> dict:
 
 
 def fresh_traces_hash(folder: Path = FRESH_TRACES) -> str:
-    """One hash of the fresh trace files: SHA-256 of the sorted 'name:sha256' lines."""
-    lines = [f"{f.name}:{hashlib.sha256(f.read_bytes()).hexdigest()}"
+    """One hash of the fresh trace files: SHA-256 of the sorted 'name:sha256' lines (each file's
+    bytes taken with LF line endings)."""
+    # line endings are normalised first: git checks the files out with CRLF on some machines
+    crlf, lf = b"\r\n", b"\n"
+    lines = [f"{f.name}:{hashlib.sha256(f.read_bytes().replace(crlf, lf)).hexdigest()}"
              for f in sorted(Path(folder).glob("*.jsonl"))]
     if not lines:
         raise RuntimeError(f"no trace files in {folder}")
