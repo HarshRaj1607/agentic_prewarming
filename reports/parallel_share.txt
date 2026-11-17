@@ -1,0 +1,8 @@
+data/traces/main
+  claude-haiku-5-5     traces  120  tool calls  351  overlapping  120  share  34.2%
+  claude-sonnet-5-5    traces   48  tool calls  141  overlapping   55  share  39.0%
+  all                  traces  168  tool calls  492  overlapping  175  share  35.6%
+data/traces/fresh
+  claude-haiku-5-5     traces  120  tool calls  438  overlapping  205  share  46.8%
+  claude-sonnet-5-5    traces   48  tool calls  149  overlapping   66  share  44.3%
+  all                  traces  168  tool calls  587  overlapping  271  share  46.2%

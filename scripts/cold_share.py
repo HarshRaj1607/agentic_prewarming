@@ -3,7 +3,8 @@
 No policy comparison. Used to check, before the freeze, that each workload has a meaningful
 cold share at the proposed headline cell. EMULATED.
 Usage: python scripts/cold_share.py [model] [all|test]   (default: haiku all)
-"test" replays only the test side of data/splits.json, as E1 will; "all" uses every task."""
+"test" replays only the test side of data/splits.json, as E1 will; "all" uses every task;
+"fresh" uses the fresh traces of prereg-v2 (data/traces/fresh). Only all_separate is run."""
 import sys
 
 import numpy as np
@@ -21,7 +22,8 @@ with open("config/apps.yaml", encoding="utf-8") as f:
 tools = sorted({t for a in apps["apps"].values() for t in a["tools"]})
 layout = all_separate_layout(tools, apps["server_memory_mb"])
 which = sys.argv[2] if len(sys.argv) > 2 else "all"
-traces = [t for t in load_traces("data/traces/main") if model in t.model_id]
+traces = [t for t in load_traces("data/traces/fresh" if which == "fresh" else "data/traces/main")
+          if model in t.model_id]
 if which == "test":
     traces = split_traces(traces, load_split())[1]
 cfg = load_workloads()
