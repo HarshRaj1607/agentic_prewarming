@@ -347,6 +347,10 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Flag: with the v1 fit sets `specbox_style` is expected to do nothing (no state reaches P >= 0.6). Stated in the prereg; threshold unchanged.
 - Handoff: Harsh reads `PREREG_v2.md` and says freeze.
 
+### 2026-11-18 (third), SpecBox stand-ins (agent, branch `harsh/specbox-v2`)
+- Done: `specbox_style_tool` and `specbox_style_server` (tests first, 55 tests, mutation check 26 of 27, one equivalent survivor), `PREREG_v2.md` section 3b rewritten with every difference from SpecBox, policy count 11, runs 15,390, decision logged. Not frozen, not tagged.
+- Handoff: Harsh reads `PREREG_v2.md` and says freeze.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.

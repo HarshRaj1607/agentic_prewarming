@@ -88,3 +88,7 @@ Nothing was changed. These are the points where the prereg or the code **agree**
 7. **Outdated sentence.** Section 3b and `docs/decisions.md` (2026-11-18) say alpha = 1 and 0.6 were taken as stated by Harsh and not verified by the agent. They are now verified (section 1 above); lambda's value is 5 in the paper (unit not found), B = 1.
 
 Open questions for Harsh are not decided here.
+
+## 5. Status after Harsh's decision (2026-11-18)
+
+The first `specbox_style` was replaced by `specbox_style_tool` and `specbox_style_server`. Points 1 (timing), 2 (first step) and 3 (current-state exclusion) of section 4 are now matched in the code; point 4 (state granularity) is covered by running both variants and not choosing between them; point 5 (online update) stays different (offline fit); point 6 (unmodelled components) stays and is listed in `PREREG_v2.md` section 3b; point 7 (outdated wording) is fixed there. A new difference is listed: the budget B = 1 is per tool call, not per step.

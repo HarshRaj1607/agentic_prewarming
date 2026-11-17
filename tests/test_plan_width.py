@@ -156,7 +156,7 @@ def test_sequential_calls_waste_the_extra_instances_but_stay_warm():
 
 def test_registry_builds_it_and_the_v1_policy_list_is_unchanged():
     assert len(POLICY_NAMES) == 8 and "plan_width" not in POLICY_NAMES
-    assert V2_POLICY_NAMES == (*POLICY_NAMES, "plan_width", "specbox_style")
+    assert V2_POLICY_NAMES[:9] == (*POLICY_NAMES, "plan_width") and len(V2_POLICY_NAMES) == 11
     apps = {"logs": ["logs.parse_log"]}
     p = build_policy("plan_width", {"logs": 400}, apps, 300.0)
     assert isinstance(p, PlanWidth) and p.name == "plan_width"

@@ -57,10 +57,11 @@ def test_fit_is_every_v1_task_and_replay_is_only_fresh_tasks(design, corpora):
     assert len({cluster_of(t.task_id) for t in main.fit}) == 24
 
 
-def test_the_design_has_ten_policies_and_seven_sensitivity_policies(design):
+def test_the_design_has_eleven_policies_and_seven_sensitivity_policies(design):
     assert design.version == "v2" and design.policies == V2_POLICY_NAMES
-    assert "plan_width" in design.policies and "specbox_style" in design.policies
-    assert len(design.policies) == 10
+    assert {"plan_width", "specbox_style_tool", "specbox_style_server"} <= set(design.policies)
+    assert len(design.policies) == 11
+    assert not {"specbox_style_tool", "specbox_style_server"} & set(design.sens_policies)
     assert set(design.sens_policies) == {"all_separate", "plan_all", "plan_score", "all_merged",
                                          "history_only", "plan_width", "keep_warm"}
 
@@ -77,8 +78,8 @@ def test_the_v1_design_is_untouched(corpora):
 def test_number_of_runs(run):
     records, _ = run
     cells = len(COLDS) * len(KEEPS)
-    main = 10 * cells + 4 * 7
-    expect = 3 * len(SEEDS) * (main + 10)             # main side + sonnet headline only
+    main = 11 * cells + 4 * 7
+    expect = 3 * len(SEEDS) * (main + 11)             # main side + sonnet headline only
     assert len(records) == expect
     assert {r["side"] for r in records} == {"main", "sonnet"}
     assert {r["policy"] for r in records} >= {"plan_width", "keep_warm", "oracle"}
@@ -395,10 +396,10 @@ def test_the_trace_hash_is_the_same_with_crlf_or_lf_line_endings(tmp_path):
 # ---------- the policy list and the frozen code in the freeze check ----------
 
 def test_the_policy_list_in_prereg_v2_is_parsed_and_must_match_the_registry():
-    line = ("- **Policies (3):** `all_separate`, `plan_width`, `specbox_style`. More text without "
+    line = ("- **Policies (3):** `all_separate`, `plan_width`, `specbox_style_tool`. More text without "
             "other names.")
     assert R.declared_policies("x\n" + line + "\ny") == (
-        "all_separate", "plan_width", "specbox_style")
+        "all_separate", "plan_width", "specbox_style_tool")
     with pytest.raises(ValueError, match="says 4"):
         R.declared_policies("- **Policies (4):** `a`, `b`")
     with pytest.raises(ValueError, match="no '"):
@@ -407,7 +408,7 @@ def test_the_policy_list_in_prereg_v2_is_parsed_and_must_match_the_registry():
 
 def test_prereg_v2_names_exactly_the_registry_policies():
     text = (R.ROOT / "PREREG_v2.md").read_text(encoding="utf-8")
-    assert R.declared_policies(text) == V2_POLICY_NAMES and len(V2_POLICY_NAMES) == 10
+    assert R.declared_policies(text) == V2_POLICY_NAMES and len(V2_POLICY_NAMES) == 11
 
 
 def test_the_freeze_check_refuses_a_policy_list_that_differs_from_the_registry(monkeypatch):
