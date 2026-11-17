@@ -338,6 +338,10 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Done: Harsh's answers Q1 to Q7 and the review-rule addition written into `PREREG_v2.md`; `e1_run` fresh design, v2 analysis and report, cause breakdown, freeze check for v2, all tested on synthetic traces only (390 tests pass, lint clean). Not frozen, not tagged; no fresh task or trace.
 - Handoff: Ishita writes `config/fresh_tasks.yaml`; Harsh reviews format and clarity only and says when the list is hashed. Then: collect traces (one run), compute the baseline table with no policy run, fill the TODOs, freeze.
 
+### 2026-11-17, v2 data collection (agent, branch `harsh/fresh-collect`)
+- Done: fresh task list validated and hashed; 168 fresh traces collected; baseline cold share and parallel share computed with no policy run; `PREREG_v2.md` fill-ins written; v2 freeze check tested once with a throwaway tag in a scratch clone (tag and clone deleted). Not frozen, not tagged; E1-v2 not run.
+- Handoff: Harsh reads `PREREG_v2.md` and says freeze. Then: remove the DRAFT banner, commit, tag `prereg-v2` (only on his word), run `e1_run --real-fresh`.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
