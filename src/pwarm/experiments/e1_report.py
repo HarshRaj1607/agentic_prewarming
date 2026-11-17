@@ -152,7 +152,7 @@ def share_cost_tables(records: list[dict], workloads: list[str]) -> list[str]:
     idx = A.index_records([r for r in records if r["side"] == "main"])
     rows = []
     for p in sorted({r["policy"] for r in records}):
-        row = [p]
+        row = [p + (" (descriptive only)" if p == "specbox_style" else "")]
         for w in workloads:
             key = ("main", w, p, *A.HEADLINE, "base")
             m, lo, hi = A.p95_summary(idx, key)
@@ -169,7 +169,7 @@ def share_cost_tables(records: list[dict], workloads: list[str]) -> list[str]:
     for w in workloads:
         base = np.array([idx[("main", w, "all_separate", *A.HEADLINE, "base")][s]["mcp_usd"]
                          for s in sorted(idx[("main", w, "all_separate", *A.HEADLINE, "base")])])
-        for p in ("all_separate", "plan_all", "plan_width", "keep_warm"):
+        for p in ("all_separate", "plan_all", "plan_width", "keep_warm", "specbox_style"):
             runs = idx[("main", w, p, *A.HEADLINE, "base")]
             seeds = sorted(runs)
             mcp = np.array([runs[s]["mcp_usd"] for s in seeds])
@@ -181,7 +181,9 @@ def share_cost_tables(records: list[dict], workloads: list[str]) -> list[str]:
             cs = np.mean([runs[s]["cold_starts"] for s in seeds])
             rows.append([w, p, f"{mcp.mean() * 1e6:,.1f}", ratio, f"{tot.mean() * 1e6:,.1f}",
                          f"{pre:,.0f}", f"{cs:,.0f}"])
-    out += ["## Cost of the extra instances (headline cell; descriptive)\n",
+    cost_title = ("## Cost of the extra instances (headline cell; descriptive; specbox_style has no "
+                  "hypothesis and no verdict)\n")
+    out += [cost_title,
             table(["workload", "policy", "MCP cost (micro-USD per replication)",
                    "MCP cost ratio vs all_separate [seed CI]", "total cost (micro-USD)",
                    "prewarms", "cold starts"], rows)]

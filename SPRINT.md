@@ -342,6 +342,11 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Done: fresh task list validated and hashed; 168 fresh traces collected; baseline cold share and parallel share computed with no policy run; `PREREG_v2.md` fill-ins written; v2 freeze check tested once with a throwaway tag in a scratch clone (tag and clone deleted). Not frozen, not tagged; E1-v2 not run.
 - Handoff: Harsh reads `PREREG_v2.md` and says freeze. Then: remove the DRAFT banner, commit, tag `prereg-v2` (only on his word), run `e1_run --real-fresh`.
 
+### 2026-11-18, `specbox_style` (agent, branch `harsh/specbox`)
+- Done: tests, policy, registry entry, mutation check, `PREREG_v2.md` section 3b and counts (10 policies, 14,220 runs), freeze check extended (policy list and code), report rows (descriptive), decisions logged. Not frozen, not tagged.
+- Flag: with the v1 fit sets `specbox_style` is expected to do nothing (no state reaches P >= 0.6). Stated in the prereg; threshold unchanged.
+- Handoff: Harsh reads `PREREG_v2.md` and says freeze.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.

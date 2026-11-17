@@ -57,9 +57,10 @@ def test_fit_is_every_v1_task_and_replay_is_only_fresh_tasks(design, corpora):
     assert len({cluster_of(t.task_id) for t in main.fit}) == 24
 
 
-def test_the_design_has_nine_policies_and_seven_sensitivity_policies(design):
+def test_the_design_has_ten_policies_and_seven_sensitivity_policies(design):
     assert design.version == "v2" and design.policies == V2_POLICY_NAMES
-    assert "plan_width" in design.policies
+    assert "plan_width" in design.policies and "specbox_style" in design.policies
+    assert len(design.policies) == 10
     assert set(design.sens_policies) == {"all_separate", "plan_all", "plan_score", "all_merged",
                                          "history_only", "plan_width", "keep_warm"}
 
@@ -76,8 +77,8 @@ def test_the_v1_design_is_untouched(corpora):
 def test_number_of_runs(run):
     records, _ = run
     cells = len(COLDS) * len(KEEPS)
-    main = 9 * cells + 4 * 7
-    expect = 3 * len(SEEDS) * (main + 9)             # main side + sonnet headline only
+    main = 10 * cells + 4 * 7
+    expect = 3 * len(SEEDS) * (main + 10)             # main side + sonnet headline only
     assert len(records) == expect
     assert {r["side"] for r in records} == {"main", "sonnet"}
     assert {r["policy"] for r in records} >= {"plan_width", "keep_warm", "oracle"}
@@ -389,3 +390,43 @@ def test_the_trace_hash_is_the_same_with_crlf_or_lf_line_endings(tmp_path):
     (lf / "a.jsonl").write_bytes(b"one\ntwo\n")
     (crlf / "a.jsonl").write_bytes(b"one\r\ntwo\r\n")
     assert R.fresh_traces_hash(lf) == R.fresh_traces_hash(crlf)
+
+
+# ---------- the policy list and the frozen code in the freeze check ----------
+
+def test_the_policy_list_in_prereg_v2_is_parsed_and_must_match_the_registry():
+    line = ("- **Policies (3):** `all_separate`, `plan_width`, `specbox_style`. More text without "
+            "other names.")
+    assert R.declared_policies("x\n" + line + "\ny") == (
+        "all_separate", "plan_width", "specbox_style")
+    with pytest.raises(ValueError, match="says 4"):
+        R.declared_policies("- **Policies (4):** `a`, `b`")
+    with pytest.raises(ValueError, match="no '"):
+        R.declared_policies("nothing here")
+
+
+def test_prereg_v2_names_exactly_the_registry_policies():
+    text = (R.ROOT / "PREREG_v2.md").read_text(encoding="utf-8")
+    assert R.declared_policies(text) == V2_POLICY_NAMES and len(V2_POLICY_NAMES) == 10
+
+
+def test_the_freeze_check_refuses_a_policy_list_that_differs_from_the_registry(monkeypatch):
+    monkeypatch.setattr(R.subprocess, "run", FakeGit())
+    set_ok_hashes(monkeypatch)
+    monkeypatch.setattr(R, "declared_policies", lambda text: V2_POLICY_NAMES[:-1])
+    with pytest.raises(RuntimeError, match="policy list"):
+        R.check_frozen_inputs_v2()
+
+
+def test_v2_freezes_the_policy_and_emulator_code_and_the_runner():
+    for path in ("src/pwarm/policies", "src/pwarm/emu", "src/pwarm/experiments/e1_run.py",
+                 "src/pwarm/experiments/e1_analysis.py", "PREREG_v2.md", "config/fresh_tasks.yaml",
+                 "config/policies.yaml", "PREREG.md"):
+        assert path in R.V2_FROZEN_FILES, path
+
+
+def test_a_changed_policy_file_stops_a_real_fresh_run(monkeypatch):
+    monkeypatch.setattr(R.subprocess, "run", FakeGit(changed="src/pwarm/policies/specbox_style.py"))
+    set_ok_hashes(monkeypatch)
+    with pytest.raises(RuntimeError, match="specbox_style.py"):
+        R.check_frozen_inputs_v2()

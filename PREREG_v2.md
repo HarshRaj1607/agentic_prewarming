@@ -2,13 +2,15 @@
 
 **STATUS: DRAFT (2026-11-15). NOT FROZEN. NOT TAGGED.** The fresh task list is hashed (2026-11-16) and the fresh traces are collected (2026-11-16); the fill-ins of sections 5 and 11 are written. Harsh has not said to freeze. The tag `prereg-v2` is created only after he says so. No policy other than `all_separate` (baseline cold share only) has been run on the fresh traces, and no E1-v2 result exists.
 
+**Update 2026-11-18.** Before the freeze, Harsh added a second new policy, `specbox_style`, as descriptive only: no hypothesis, no comparison, no verdict (section 3b). Policy count 9 to 10, run counts and the freeze check updated (sections 7 and 12). Still a draft.
+
 **Update 2026-11-15.** Harsh approved with answers Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a (section 10), and added one rule to section 5: he reviews the fresh tasks for format and clarity only, never to change how parallel they are. Still a draft until he says freeze.
 
 Everything below is emulated: recorded agent traces replayed through the deterministic emulator with assumed constants. No number is a measured Lambda result. `PREREG.md` (tag `prereg-v1`) stays as it is: v1 is not redone and v1 results are not changed.
 
 ## 1. What this file fixes
 
-One new policy (`plan_width`), two new hypotheses (H4, H5), a replication of the three v1 hypotheses, the fresh tasks and how they are made, and how all of it is analysed. Everything not mentioned here is as in `PREREG.md`: the metric and its definition, the cost guardrail and its 1.10 margin, the win rule, the headline cell (cold start 300 ms, keep-alive 300 s), the grid, the three workloads and their values (`config/workloads.yaml`), 30 seeds, 200 tasks per replication, the constants (`config/constants.yaml`), the bootstrap procedures, the counted-workloads rule, the per-task table and the sensitivity table. After the tag, any change goes in `docs/decisions.md` and is reported as post-hoc.
+Two new policies (`plan_width`, with two new hypotheses H4 and H5; `specbox_style`, descriptive only), a replication of the three v1 hypotheses, the fresh tasks and how they are made, and how all of it is analysed. Everything not mentioned here is as in `PREREG.md`: the metric and its definition, the cost guardrail and its 1.10 margin, the win rule, the headline cell (cold start 300 ms, keep-alive 300 s), the grid, the three workloads and their values (`config/workloads.yaml`), 30 seeds, 200 tasks per replication, the constants (`config/constants.yaml`), the bootstrap procedures, the counted-workloads rule, the per-task table and the sensitivity table. After the tag, any change goes in `docs/decisions.md` and is reported as post-hoc.
 
 ## 2. Why this exists, and what was seen first (disclosure)
 
@@ -28,6 +30,14 @@ One new policy (`plan_width`), two new hypotheses (H4, H5), a replication of the
   3. With one planned entry per function, `plan_width` is exactly `plan_all`.
   4. The emulator assumption that one instance serves one call at a time (a parallel call to a busy function starts a new instance) is the premise of the policy. It is an emulator assumption, not a measurement (`PREREG.md` section 11).
 
+## 3b. The policy: `specbox_style` (descriptive only: no hypothesis, no comparison, no verdict)
+
+- **Definition.** `history_only`'s model and moments: the first-order Markov model of the next tool (`markov.py`, Laplace add-one, alpha = 1), fitted on the fit traces only; it acts at `PLAN_READY` and at every Actor `LLM_START`; a function that is already warm or starting is skipped. The difference: only the top-1 candidate is considered, and it is prewarmed only if its probability is **at least 0.6**. The plan is ignored. `src/pwarm/policies/specbox_style.py`. Layout all-separate.
+- **Where the parameters come from.** alpha = 1 and the 0.6 probability threshold were given by Harsh as the values of the SpecBox paper. They are not tuned here and not chosen by the agent. **The agent has not read the SpecBox paper in full**: the project notes (`docs/novelty_check.md`) read it at abstract level only, so these two values are taken as stated and are not verified against the paper by the agent.
+- **Not implemented, on purpose.** (1) The paper's cold-start threshold (lambda): the paper gives no units for it, so it cannot be set without inventing a number. (2) Its keyword and streaming component, which reads the streamed LLM text: a recorded trace does not contain that text, so it cannot be emulated from traces. This is a simplified, SpecBox-inspired stand-in, **not a reproduction of SpecBox**, and no result may be described as SpecBox's.
+- **Known consequence, stated in advance.** On the v1 fit traces the model has no state whose top-1 probability reaches 0.6: with Haiku traces of all 24 v1 tasks the largest is 0.593 (`logs.parse_log` to `logs.count_by_level`), the start state's top probability is 0.244, and with the Sonnet traces no state reaches 0.6 either (checked on the v1 fit sets only, no fresh trace used). With the fit sets of this test, `specbox_style` is therefore expected to prewarm nothing and to behave like `all_separate`. The threshold is not changed for that reason.
+- **Reporting.** It is run in every cell like the other policies. The report shows it only in the descriptive tables (p95 with cold-call share, cost, prewarms), labelled as descriptive. It appears in no paired comparison, no win rule, no guardrail check, no verdict and no cause table. `tests/test_specbox_style.py` (25 tests; mutation check: 18 of 18 mutants caught).
+
 ## 4. Hypotheses
 
 Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md` sections 3, 7 and 9, applied to the fresh tasks.
@@ -37,6 +47,7 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 - **R1 to R3 (replication of v1 H1 to H3, same rules, on fresh tasks).** R1: `plan_all` vs `all_separate`. R2: `plan_score` vs `all_merged` (win, or non-inferior and no costlier, as in v1). R3: `plan_score` beats both `plan_all` and `history_only`. They are reported with the same verdict wording as v1, labelled replication. They do not enter H4 or H5.
 - "Beats" is the v1 win rule: the CI of the paired seed difference of p95 is entirely below zero, the relative reduction is at least 5%, and the first-named policy passes the cost guardrail (mean total cost at most 1.10 times `all_separate`'s in the same cell). For H4 and H5 the first-named policy is `plan_width`. The MCP-only cost ratio is always reported beside the total.
 - A workload counts only if the baseline cold share of `all_separate` at the headline cell, computed on the fresh traces (mean over the 30 seeds), is at least 5%. A hypothesis is "supported" if it holds in at least 2 counted workloads, and "not testable" if fewer than 2 workloads count.
+- `specbox_style` has no hypothesis and is in none of the comparisons below.
 - **Six comparisons per workload (H4, H5, R1, R2, R3 twice), three workloads, no multiplicity correction;** the 5% effect threshold is the practical guard, as in v1.
 
 ## 5. Fresh tasks (used once)
@@ -57,9 +68,10 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 
 ## 7. Design
 
-- **Policies (9):** the eight v1 policies and `plan_width`, built by `build_policy` with `config/policies.yaml`. `plan_width` has no entry there because it has no parameter. `oracle` stays a latency bound with no cost reported.
-- **Runs:** 3 workloads x 9 policies x 4 cold starts x 3 keep-alives x 30 seeds = 9,720 runs; the Sonnet headline cell, 3 x 9 x 30 = 810; the sensitivity cell (warm overhead 5 and 20 ms, ping 1 and 10 ms, one change at a time, 7 policies) = 2,520. A rerun gives identical hashes. Every number is labelled emulated.
-- **Runner:** `e1_run --real-fresh` (design `v2`: fit = v1 Haiku traces, replay = fresh traces; sides `main` and `sonnet` only, no swapped side), tested on synthetic traces only (`--synthetic-fresh`) and committed before the freeze. Its freeze check refuses to run unless the tag `prereg-v2` exists, `PREREG_v2.md`, `config/fresh_tasks.yaml` and the v1 frozen files are unchanged since that tag, and the task-list hash and the trace-files hash recorded in this file equal the files on disk. The run also computes the cause breakdown of section 8 and checks each replayed run hash against the run's own.
+- **Policies (10):** `all_separate`, `all_merged`, `fusion_rule`, `keep_warm`, `history_only`, `plan_all`, `plan_score`, `oracle`, `plan_width`, `specbox_style`
+  (the eight v1 policies, then the two new ones), built by `build_policy` with `config/policies.yaml`. `plan_width` and `specbox_style` have no entry there: `plan_width` has no parameter and `specbox_style`'s two constants are in its code and in section 3b. `oracle` stays a latency bound with no cost reported.
+- **Runs:** 3 workloads x 10 policies x 4 cold starts x 3 keep-alives x 30 seeds = 10,800 runs; the Sonnet headline cell, 3 x 10 x 30 = 900; the sensitivity cell (warm overhead 5 and 20 ms, ping 1 and 10 ms, one change at a time, 7 policies, `specbox_style` not among them) = 2,520; 14,220 runs in all. A rerun gives identical hashes. Every number is labelled emulated.
+- **Runner:** `e1_run --real-fresh` (design `v2`: fit = v1 Haiku traces, replay = fresh traces; sides `main` and `sonnet` only, no swapped side), tested on synthetic traces only (`--synthetic-fresh`) and committed before the freeze. Its freeze check refuses to run unless the tag `prereg-v2` exists; `PREREG_v2.md`, `config/fresh_tasks.yaml`, the v1 frozen files, **and (new in v2) the policy code (`src/pwarm/policies`), the emulator (`src/pwarm/emu`), `e1_run.py` and `e1_analysis.py`** are unchanged since that tag; the policy list on the `**Policies (N):**` line above is exactly the registry's list; and the task-list hash and the trace-files hash recorded in this file equal the files on disk. The run also computes the cause breakdown of section 8 and checks each replayed run hash against the run's own.
 - **Order of work:** (1) Harsh approves this draft; (2) the task list is written, reviewed, hashed; (3) traces are collected; (4) with no policy run on them, the baseline cold share of `all_separate` and the share of parallel calls are computed and written into this file (as v1 did for the test split); (5) this file is frozen and tagged `prereg-v2`; (6) the runner is run once; (7) the report is written with the sanity checks of v1 at the top (cold share equal to the frozen table, oracle p95 at most every other policy's in every run, identical arrivals for every policy).
 
 ## 8. Reporting (descriptive additions)
@@ -67,6 +79,7 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 - **Cold-call share beside p95.** For every policy at the headline cell: p95 (mean over seeds, 95% CI) and the share of calls that are cold (mean over seeds), both emulated. The share is descriptive and enters no verdict.
 - **p95 is threshold-sensitive near 5% cold share.** p95 can only move if more than 5% of the calls are cold. Once a policy leaves 5% or fewer calls cold, p95 falls to the level of a warm call, and a small difference in cold share (for instance 4.5% against 5.5%) can produce a large difference in p95. A p95 result for a policy whose cold share is within 2 points of 5% is therefore read together with its cold share, and the report says so wherever it applies. This is a property of the metric, not of any policy.
 - **Causes of non-warm calls (descriptive).** For `plan_width`, `plan_all` and `keep_warm` in each workload at the headline cell: calls per replication that were cold because no instance existed, cold because a parallel call needed a second instance, waited for a late prewarm, or warm, derived from each run's call records as in `reports/e2.md` table 2. No verdict.
+- **`specbox_style` (descriptive).** p95 with cold-call share, cost ratios and prewarms per replication, in the same tables as the other policies, marked as descriptive. No paired difference, no status.
 - **Cost of the extra instances.** MCP cost ratios (total and MCP only), prewarms per replication and cold starts per replication for `plan_width`, `plan_all` and `keep_warm`.
 - **Also as in v1:** the task-level cluster bootstrap beside the seed CIs (12 -> 24 tasks), the per-task table for H4 and H5, the map over the 36 cells, the sensitivity table, and the secondary Sonnet table.
 
@@ -91,9 +104,10 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 - **Steady and bursty:** gains are expected to be small, because most of their remaining parallel colds happen at functions that are already warm (the no-top-up limit).
 - **Threshold risk:** if the fresh tasks give `plan_width` a cold share near 5%, the p95 result is fragile in either direction (section 8).
 - **Fewer parallel calls:** if the fresh traces have few parallel calls, `plan_width` and `plan_all` will not differ and H4 will not be supported. In the v1 corpus 175 of 492 tool calls overlap another call of the same task.
+- **`specbox_style` is expected to do nothing** with these fit sets (section 3b): its runs should equal `all_separate`'s. If they do, that is the threshold working as defined, not a bug.
 - **Carried over from `PREREG.md` section 11:** `keep_warm`'s idle cost after the last task is not counted; two concurrent calls to a cold function each pay a cold start; at a 100 ms cold start `plan_score` never prewarms; `fusion_rule` and `history_only` are simplified stand-ins. The Actor treats the plan as guidance, not a rule.
 
-## 10. Decisions (answered by Harsh 2026-11-15: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a)
+## 10. Decisions (answered by Harsh 2026-11-15: Q1 a, Q2 a, Q3 a, Q4 a, Q5 a, Q6 a, Q7 a; Q8 added 2026-11-18)
 
 | Id | Question | Options | Recommendation |
 | --- | --- | --- | --- |
@@ -104,6 +118,8 @@ Same win rule, guardrail, headline cell and counted-workloads rule as `PREREG.md
 | Q5 | Order of collection and freeze | (a) hash tasks, collect traces, compute baseline cold share with no policy run, freeze, then run; (b) freeze before collecting | (a), as v1 did for the test split: the counted-workloads rule can be checked at the freeze, and no policy result is seen before it |
 | Q6 | Headline cell | (a) unchanged, cold 300 ms, keep-alive 300 s; (b) other | (a). Changing it after seeing v1 results would be choosing the cell |
 | Q7 | Variant | (a) A (planned entries per function); (b) B (distinct planned tools) | (a). Same emulated results on train, shorter rule; B covered 27 of 30 needed extra instances against A's 30 |
+
+Q8 (2026-11-18, Harsh): add `specbox_style` as a descriptive policy, parameters from the SpecBox paper (not tuned), skipping lambda and the keyword/streaming component. Decided; recorded in section 3b and `docs/decisions.md`.
 
 ## 11. Baseline on the fresh traces (filled after collection, before the freeze, with no policy run)
 

@@ -41,7 +41,11 @@ VARIANTS = {"base": {}, "warm5": {"warm_overhead_ms": 5.0}, "warm20": {"warm_ove
             "ping1": {"ping_handler_ms": 1.0}, "ping10": {"ping_handler_ms": 10.0}}
 FROZEN_FILES = ("PREREG.md", "config/constants.yaml", "config/policies.yaml",
                 "config/workloads.yaml", "config/apps.yaml", "data/splits.json")
-V2_FROZEN_FILES = ("PREREG_v2.md", "config/fresh_tasks.yaml", *FROZEN_FILES)
+# prereg-v2 also freezes the policy and emulator code and the runner and statistics (v1 froze
+# only data and config); a later change to any of them stops a real fresh run until it is logged
+V2_FROZEN_FILES = ("PREREG_v2.md", "config/fresh_tasks.yaml", *FROZEN_FILES, "src/pwarm/policies",
+                   "src/pwarm/emu", "src/pwarm/experiments/e1_run.py",
+                   "src/pwarm/experiments/e1_analysis.py")
 
 
 @dataclass(frozen=True)
@@ -225,6 +229,19 @@ def labelled_hash(text: str, label: str) -> str:
     raise ValueError(f"no hash recorded for '{label}' in PREREG_v2.md")
 
 
+def declared_policies(text: str) -> tuple[str, ...]:
+    """The policy list written in PREREG_v2.md: the backticked names on the line '**Policies (N):**'.
+    N must equal the number of names."""
+    for line in text.splitlines():
+        m = re.search(r"\*\*Policies \((\d+)\):\*\*", line)
+        if m:
+            names = tuple(re.findall(r"`([a-z_]+)`", line))
+            if int(m[1]) != len(names):
+                raise ValueError(f"PREREG_v2.md says {m[1]} policies but names {len(names)}")
+            return names
+    raise ValueError("no '**Policies (N):**' line in PREREG_v2.md")
+
+
 def check_frozen_inputs_v2() -> dict:
     """Real fresh mode only: the tag prereg-v2 exists, the v1 frozen files and the v2 files are
     unchanged since it, and the task-list and trace-file hashes recorded in PREREG_v2.md are the
@@ -238,6 +255,8 @@ def check_frozen_inputs_v2() -> dict:
     if changed:
         raise RuntimeError(f"frozen files changed since prereg-v2: {changed}")
     text = (ROOT / "PREREG_v2.md").read_text(encoding="utf-8")
+    if declared_policies(text) != V2_POLICY_NAMES:
+        raise RuntimeError("the policy list in PREREG_v2.md is not the list in the registry")
     if file_sha256(FRESH_TASKS) != labelled_hash(text, "Task list SHA-256"):
         raise RuntimeError("config/fresh_tasks.yaml does not match the hash in PREREG_v2.md")
     if fresh_traces_hash() != labelled_hash(text, "Trace files SHA-256"):
