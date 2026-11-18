@@ -316,15 +316,29 @@ def render(records: list[dict], man: dict, calls: dict, prereg_text: str = "",
             rows.append(row)
     out.append(table(["workload", "comparison"] + [name for _, name in VARIANT_COLUMNS], rows))
 
+    parallel = man.get("main_pool_parallel")
+    share = {}
+    if parallel is not None:  # each task's share of tool calls that overlap another call of its task
+        for t in tasks:
+            idx_t = [i for i, c in enumerate(clusters) if c == t]
+            calls_t = sum(parallel[i][1] for i in idx_t)
+            share[t] = (sum(parallel[i][0] for i in idx_t) / calls_t) if calls_t else None
     out.append("## Per-task breakdown (headline cell, calls pooled over seeds, p95 in ms)\n")
+    if parallel is not None:
+        out.append("Each row shows the task's parallel share (tool calls that start while another tool "
+                   "call of the same trace is running, over all tool calls of the task's replay traces) "
+                   "beside the difference in p95, so the effect can be read against how parallel the "
+                   "task is. Descriptive, no verdict.\n")
     for w in workloads:
         for a, b in primary:
             pa = A.per_task_p95(pooled(calls, w, a, task_of_pool), len(tasks))
             pb = A.per_task_p95(pooled(calls, w, b, task_of_pool), len(tasks))
             out.append(f"### {a} vs {b}, {w}\n")
-            out.append(table(["task", f"p95 {a}", f"p95 {b}", "difference"],
-                             [[t, ms(x), ms(y), ms(x - y)]
-                              for t, x, y in zip(tasks, pa, pb, strict=True)]))
+            head = ["task"] + (["parallel share"] if parallel is not None else [])
+            rows = [[t] + ([("n/a" if share[t] is None else f"{share[t] * 100:.0f}%")]
+                           if parallel is not None else []) + [ms(x), ms(y), ms(x - y)]
+                    for t, x, y in zip(tasks, pa, pb, strict=True)]
+            out.append(table(head + [f"p95 {a}", f"p95 {b}", "difference"], rows))
     return "\n".join(out)
 
 

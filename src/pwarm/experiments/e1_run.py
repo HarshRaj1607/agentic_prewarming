@@ -175,6 +175,21 @@ def results_hash(records: list[dict]) -> str:
     return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
+def overlapping_calls(trace: TaskTrace) -> tuple[int, int]:
+    """(tool calls that start while another tool call of the same trace is running, tool calls).
+    The same definition as `pwarm.agent.data_card.overlapping_tool_calls`."""
+    tools = [s for s in trace.steps if s.kind == "tool"]
+    n = sum(any(o is not s and o.t_start_ms <= s.t_start_ms < o.t_end_ms for o in tools)
+            for s in tools)
+    return n, len(tools)
+
+
+def pool_parallel(d: Design) -> list[list[int]]:
+    """[overlapping calls, tool calls] of each replay-pool trace on the main side (the report shows
+    each task's parallel share beside its per-task effect, PREREG_v2.md section 9)."""
+    return [list(overlapping_calls(t)) for t in d.sides["main"].replay]
+
+
 def pool_clusters(d: Design) -> list[str]:
     """Task (cluster) of each replay-pool index on the main side, and the order used in tables."""
     return [cluster_of(t.task_id) for t in d.sides["main"].replay]
@@ -273,7 +288,7 @@ def manifest(d: Design, records: list[dict], mode: str, extra: dict) -> dict:
             "keeps": list(d.keeps), "policies": list(d.policies),
             "workloads": list(d.workloads), "sides": {k: [len(s.fit), len(s.replay)]
                                                       for k, s in d.sides.items()},
-            "main_pool_clusters": pool_clusters(d), "file_sha256": files, "python": platform.python_version(),
+            "main_pool_clusters": pool_clusters(d), "main_pool_parallel": pool_parallel(d), "file_sha256": files, "python": platform.python_version(),
             "numpy": np.__version__, **extra}
 
 

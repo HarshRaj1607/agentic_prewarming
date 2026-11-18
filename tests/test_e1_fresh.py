@@ -431,3 +431,66 @@ def test_a_changed_policy_file_stops_a_real_fresh_run(monkeypatch):
     set_ok_hashes(monkeypatch)
     with pytest.raises(RuntimeError, match="specbox_style.py"):
         R.check_frozen_inputs_v2()
+
+
+# ---------- per-task parallel share beside the per-task effect (PREREG_v2 section 9) ----------
+
+def test_overlapping_calls_hand_case():
+    """A [0, 10), B [5, 15), C [20, 30): B starts while A runs (counted); A and C do not."""
+    from pwarm.agent.trace import Step, TaskTrace
+    steps = (Step(0, "actor", "tool", 0.0, 10.0, "a.x", True), Step(0, "actor", "tool", 5.0, 15.0, "b.y", True),
+             Step(0, "actor", "tool", 20.0, 30.0, "c.w", True), Step(0, "actor", "llm", 0.0, 40.0, None, True))
+    t = TaskTrace("t", "app", "q", "m", 0, (), steps, True, 0, 0, 0.0)
+    assert R.overlapping_calls(t) == (1, 3)
+    same = (Step(0, "actor", "tool", 0.0, 10.0, "a.x", True), Step(0, "actor", "tool", 0.0, 10.0, "b.y", True))
+    assert R.overlapping_calls(TaskTrace("s", "app", "q", "m", 0, (), same, True, 0, 0, 0.0)) == (2, 2)
+    touch = (Step(0, "actor", "tool", 0.0, 10.0, "a.x", True), Step(0, "actor", "tool", 10.0, 20.0, "b.y", True))
+    assert R.overlapping_calls(TaskTrace("u", "app", "q", "m", 0, (), touch, True, 0, 0, 0.0)) == (0, 2)
+    assert R.overlapping_calls(TaskTrace("e", "app", "q", "m", 0, (), (), True, 0, 0, 0.0)) == (0, 0)
+
+
+def test_overlap_count_agrees_with_the_data_card_definition_on_the_v1_corpus():
+    import json
+    from dataclasses import asdict
+
+    from pwarm.agent.data_card import overlapping_tool_calls
+    from pwarm.agent.trace import load_traces
+    corpus = load_traces(R.ROOT / "data" / "traces" / "main")
+    mine = sum(R.overlapping_calls(t)[0] for t in corpus)
+    card = sum(overlapping_tool_calls(json.loads(json.dumps(asdict(t)))) for t in corpus)
+    assert mine == card == 175
+    assert sum(R.overlapping_calls(t)[1] for t in corpus) == 492
+
+
+def test_the_manifest_carries_the_pool_parallel_counts(design):
+    par = R.pool_parallel(design)
+    assert len(par) == len(design.sides["main"].replay)
+    assert all(0 <= o <= n for o, n in par)
+
+
+def test_the_per_task_tables_show_each_tasks_parallel_share(tmp_path, design, run):
+    records, calls = run
+    R.write_outputs(tmp_path / "e1", design, records, calls, "synthetic", {})
+    recs, man, c = load_run(tmp_path / "e1")
+    text = render(recs, man, c)
+    section = text.split("## Per-task breakdown")[1]
+    assert "parallel share" in section and "beside the difference in p95" in section
+    man["main_pool_parallel"] = [[1, 4] for _ in man["main_pool_parallel"]]   # every task: 1 of 4 = 25%
+    text = render(recs, man, c)
+    section = text.split("## Per-task breakdown")[1]
+    # the share of one task, computed by hand from the manifest
+    task = man["main_pool_clusters"][0]
+    idx = [i for i, t in enumerate(man["main_pool_clusters"]) if t == task]
+    n = sum(man["main_pool_parallel"][i][1] for i in idx)
+    o = sum(man["main_pool_parallel"][i][0] for i in idx)
+    want = "n/a" if n == 0 else f"{o / n * 100:.0f}%"
+    rows = [ln for ln in section.splitlines() if ln.startswith(f"| {task} |")]
+    assert rows and all(ln.split("|")[2].strip() == want for ln in rows)
+
+
+def test_a_manifest_without_the_counts_gives_the_old_per_task_table(tmp_path, design, run):
+    records, calls = run
+    R.write_outputs(tmp_path / "e1", design, records, calls, "synthetic", {})
+    recs, man, c = load_run(tmp_path / "e1")
+    man.pop("main_pool_parallel")
+    assert "parallel share" not in render(recs, man, c)

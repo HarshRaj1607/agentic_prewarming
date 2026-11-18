@@ -351,6 +351,9 @@ Do not forget: label emulated results as emulated; the paper says the Actor trea
 - Done: `specbox_style_tool` and `specbox_style_server` (tests first, 55 tests, mutation check 26 of 27, one equivalent survivor), `PREREG_v2.md` section 3b rewritten with every difference from SpecBox, policy count 11, runs 15,390, decision logged. Not frozen, not tagged.
 - Handoff: Harsh reads `PREREG_v2.md` and says freeze.
 
+### 2026-11-18 (fourth), freeze of `PREREG_v2.md` (agent)
+- Done: three wording fixes, per-task parallel share in the report, DRAFT banner removed, committed, tagged `prereg-v2`, pushed. Next: `e1_run --real-fresh` once, report with the sanity checks at the top.
+
 Next card: SC-07 (finalise `PREREG.md`, then the E1 runner)
 State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
