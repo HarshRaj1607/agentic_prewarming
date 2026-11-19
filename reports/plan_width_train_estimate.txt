@@ -1,0 +1,20 @@
+plan_width train estimate (EMULATED, TRAIN traces only)
+
+Part 1. 60 train traces; (iteration, function) groups with parallel calls: 22
+  variant A: extra instances needed 30, covered by the plan 30 (100%), instances prewarmed beyond need 30
+  variant B: extra instances needed 30, covered by the plan 27 (90%), instances prewarmed beyond need 29
+
+Part 2. replay of train traces, headline cell, 30 seeds (means per replication of 200 tasks)
+workload policy         p95 ms  cold-call share  cold:parallel  cold:no inst  prewarms  MCP uUSD  total uUSD
+steady   all_separate      304             6.1%           24.8           8.8       0.0     240.5      7504.5
+steady   plan_all          116             4.5%           24.8           0.1       8.8     242.7      7488.1
+steady   plan_width         78             3.9%           21.6           0.1      13.0     245.8      7484.4
+steady   keep_warm         112             4.5%           24.8           0.0      87.2     254.6      7499.9
+sparse   all_separate      350            62.1%           91.6         251.8       0.0     745.8      8574.4
+sparse   plan_all          345            16.6%           91.6           0.2     254.4     811.8      8181.2
+sparse   plan_width         58             2.8%           15.2           0.2     389.3     945.8      8167.6
+sparse   keep_warm         345            16.5%           91.6           0.0    2545.5     944.4      8313.4
+bursty   all_separate      337            14.7%           41.2          40.7       0.0     319.2      7666.8
+bursty   plan_all          310             6.9%           38.0           0.2      42.0     327.2      7592.7
+bursty   plan_width         85             3.9%           21.5           0.2      63.9     343.1      7574.3
+bursty   keep_warm         311             6.9%           38.5           0.0     121.0     286.7      7552.7

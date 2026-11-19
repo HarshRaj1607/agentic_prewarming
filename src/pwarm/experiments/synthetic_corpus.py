@@ -49,3 +49,16 @@ def make_corpus(seed: int = 0):
                 traces += [one_trace(f"{task}.r{r}", app, model, cfg["apps"][app]["tools"], rng)
                            for r in range(reps)]
     return traces, make_split(app_task_ids(cfg))
+
+
+def make_fresh_corpus(seed: int = 1):
+    """SYNTHETIC stand-in for the fresh traces: ids logs-9 .. logs-16 and so on, never the v1 ids."""
+    cfg = yaml.safe_load(APPS.read_text(encoding="utf-8"))
+    rng = np.random.default_rng(seed)
+    traces = []
+    for app, spec in cfg["apps"].items():
+        for n in range(9, 17):
+            for model, reps in MODELS.items():
+                traces += [one_trace(f"{app}-{n}.r{r}", app, model, spec["tools"], rng)
+                           for r in range(reps)]
+    return traces

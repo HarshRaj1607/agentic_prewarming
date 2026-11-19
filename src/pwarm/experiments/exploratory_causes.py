@@ -12,6 +12,7 @@ changed. Causes:
   warm              served by an idle instance
 """
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -45,30 +46,50 @@ def classify(calls) -> dict:
     return out
 
 
-def run_causes(d, e1_hashes: dict | None = None) -> dict:
-    """e1_hashes: {(policy, seed): run hash} from the E1 records, checked when given."""
+def causes_for(d, workload: str, policies, hashes: dict | None = None) -> dict:
+    """{policy: {"mean": ..., "share": ...}} for one workload at the headline cell (main side).
+    hashes: {(policy, seed): run hash} from the run being explained, checked when given."""
     side = d.sides["main"]
     cold, keep = E1.HEADLINE
-    per_policy = {p: [] for p in POLICIES}
+    per_policy = {p: [] for p in policies}
     for seed in d.seeds:
-        arrivals = make_arrivals(list(side.replay), d.workloads[WORKLOAD], d.n_tasks, seed)
-        for p in POLICIES:
+        arrivals = make_arrivals(list(side.replay), d.workloads[workload], d.n_tasks, seed)
+        for p in policies:
             policy = build_policy(p, d.mem, d.app_tools, keep, d.params)
             layout = policy.layout(list(d.tools), list(side.fit))
             res = emulate(arrivals, layout, policy, EmuConfig.from_constants(cold, keep))
-            if e1_hashes is not None:
-                import hashlib
+            if hashes is not None:
                 h = hashlib.sha256(result_to_json(res).encode("utf-8")).hexdigest()
-                if h != e1_hashes[(p, seed)]:
-                    raise RuntimeError(f"{p} seed {seed}: replay differs from the E1 run")
+                if h != hashes[(p, seed)]:
+                    raise RuntimeError(f"{p} seed {seed}: replay differs from the run")
             counts = classify(list(res.calls))
             counts["calls"] = len(res.calls)
             per_policy[p].append(counts)
-    out = {"workload": WORKLOAD, "cell": [cold, keep], "n_seeds": len(d.seeds), "policies": {}}
+    out = {}
     for p, runs in per_policy.items():
         mean = {k: float(np.mean([r[k] for r in runs])) for k in (*KEYS, "calls")}
-        out["policies"][p] = {"mean": mean, "share": {k: mean[k] / mean["calls"] for k in KEYS}}
+        out[p] = {"mean": mean, "share": {k: mean[k] / mean["calls"] for k in KEYS}}
     return out
+
+
+def run_causes(d, e1_hashes: dict | None = None) -> dict:
+    """e1_hashes: {(policy, seed): run hash} from the E1 records, checked when given."""
+    cold, keep = E1.HEADLINE
+    return {"workload": WORKLOAD, "cell": [cold, keep], "n_seeds": len(d.seeds),
+            "policies": causes_for(d, WORKLOAD, POLICIES, e1_hashes)}
+
+
+V2_POLICIES = ("plan_width", "plan_all", "keep_warm")
+
+
+def run_causes_v2(d, records: list[dict]) -> dict:
+    """prereg-v2: the three policies in every workload; every replay is checked against the run."""
+    head = {(r["workload"], r["policy"], r["seed"]): r["hash"] for r in records
+            if (r["side"], r["cold_ms"], r["keep_s"], r["variant"]) == ("main", *E1.HEADLINE, "base")}
+    return {"cell": list(E1.HEADLINE), "n_seeds": len(d.seeds),
+            "workloads": {w: causes_for(d, w, V2_POLICIES,
+                                        {(p, s): head[(w, p, s)] for p in V2_POLICIES
+                                         for s in d.seeds}) for w in d.workloads}}
 
 
 def main(argv=None) -> None:
