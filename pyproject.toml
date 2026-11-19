@@ -11,7 +11,7 @@ license = { text = "MIT" }
 dependencies = ["numpy", "pyyaml", "jsonschema", "mcp>=1.2,<2", "anthropic"]
 
 [project.optional-dependencies]
-dev = ["pytest", "ruff"]
+dev = ["pytest", "ruff", "matplotlib", "fpdf2"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
