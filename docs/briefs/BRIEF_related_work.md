@@ -1,9 +1,25 @@
 # Brief: III. Related Work
 
-**Owner:** Ma'am. **Citation check:** Ishita (against `paper/refs.bib`).
-**Page budget:** 1.0 page (of the 10-page limit, see `docs/briefs/README.md`).
+**Owner:** Ma'am (her survey draft exists, see the note below). **Citation check:** Ishita (against `paper/refs.bib`), who also adds missing references to `paper/refs.bib`.
+**Page budget:** 1.0 page in the 10-page version (CCGrid, see `docs/briefs/README.md`); in the 6-page version (provisional, assumptions not confirmed) Related Work and Background share one section, "Literature Survey", of 1.0 pages, and the owners split it.
 **Read time:** 8 minutes. Plain words.
 **Rule for this section:** facts about SpecBox, PASTE, FAME, ORION, Xanadu and function fusion come only from `docs/prior_work_notes.md` and `paper/refs.bib`. Anything else is marked below as "not verified, Ishita to check".
+
+---
+
+## State of Ma'am's draft (reviewed 2026-11-19)
+
+Ma'am's literature-survey draft exists (a Google Doc; reviewed here as a four-page PDF export, only to check this note; nothing from it was copied into the repo). Her survey is one text for Background and Related Work together. What to fix before it goes into the paper:
+
+1. **Missing work.** The text does not cite SpecBox, PASTE or Xanadu. Her link list at the top does contain the SpecBox, PASTE, Xanadu and Provuse links, so the links are there and the sentences are not. SpecBox is the closest work and must be in (facts only from `docs/prior_work_notes.md`).
+2. **Our method.** The draft presents `plan_score` as the proposed policy ("its Plan-Score policy combines planning information with historical tool-transition patterns..."). `plan_width` is the main policy; `plan_score` is a negative result. `plan_width` is not mentioned in the draft.
+3. **Voice.** The draft says "the proposed research" three times. Write "we" or "this paper".
+4. **FAME reference `[13]`.** The draft gives the title "Optimizing FaaS Platforms for MCP-enabled Agentic Workflows" and Kulkarni as first author. The current arXiv page for 2601.14735 shows "FAME: QoS-aware Async Service Orchestration for Agentic Workflows", first author Kollorath (checked 2026-11-19). `paper/refs.bib` (`kollorath2026fame`) already has it right. I did not check whether an earlier version used the old title, so the draft's title may come from an older version. Use the `paper/refs.bib` entry.
+5. **Shorten the two generic tool-learning surveys.** Qu et al. and Li (two sentences in the draft) are surveys of tool learning and agent paradigms; they do not touch serverless or prewarming. One sentence for both, or cut.
+6. **Dates.** Papers from 2020 to 2026 are preferred. Her current list of thirteen numbered references is already inside that range (the earliest are from 2022). <!--n: years: Ma'am's preference as reported by Harsh, and the dates in her draft; not repo data-->
+7. **References not in `paper/refs.bib`.** Nine of her references are missing: Verma et al., Li et al. (the serverless survey), Htet et al., Qu et al., Li (the agent-paradigms review), Conveyor, MCP-Zero, AgentX and the original Fusionize paper (Schirmer et al., IC2E 2022). <!--n: year of a reference in her draft, not repo data--> Her Schirmer et al. reference is the original Fusionize paper, while `paper/refs.bib` has only Fusionize++ (`schirmer2023fusionizepp`), a different paper. Ishita adds the missing ones to `paper/refs.bib` (the README index says so) and checks each against the real paper page. The in-bib ones are ORION, Czentye and Sonkoly, Nichols et al. and FAME.
+
+**Not checked against the papers:** her statements about Htet, Verma, Conveyor and MCP-Zero (and about AgentX, Fusionize, Czentye and Sonkoly, and the "look-ahead" description of ORION, and what she says FAME investigates) were not checked against the papers; this repo holds no notes on them. Ishita to check each. The link list has a few repeats (the Nichols link three times, the Xanadu link twice) and one DOI I did not match to any numbered reference.
 
 ---
 

@@ -1,7 +1,7 @@
 # Brief: IV. Approach and policies
 
-**Owner:** Harsh.
-**Page budget:** 1.4 pages (of the 10-page limit, see `docs/briefs/README.md`).
+**Owner:** Ma'am with Harsh (Methodology, shared with the Setup brief).
+**Page budget:** 1.4 pages in the 10-page version (CCGrid, see `docs/briefs/README.md`); in the 6-page version (provisional, assumptions not confirmed) Approach and Setup share one section, "Methodology", of 1.6 pages, and the owners split it.
 **Read time:** 7 minutes.
 **Everything about results is EMULATED.** This section defines policies; it states no result.
 
@@ -33,7 +33,7 @@ It must let a reader rebuild every policy from the text: what the plan is, when 
 | Diagram 2 (double column, rough draft) | `paper/generated/diagrams/timeline_policies.pdf` (preview `paper/generated/diagrams/timeline_policies.png`) | Two parallel calls to one function under `all_separate`, `plan_all` and `plan_width`: no prewarm (both cold), one prewarm (one warm, one cold), two prewarms (both warm). Durations are illustrative. |
 | Table (write by hand, compact) | policies table, below | Policies: what each does, when it acts, parameters. |
 
-Both diagrams are rough drafts: Nikhil restyles them later. Content was checked, not styling: every name drawn exists in `SPEC.md` or the code, and the diagrams carry no measured number (`tests/test_diagrams.py`). Diagram 2 uses illustrative durations and says so on the figure. Both are double-column and cost about 0.3 pages each; if the section runs over 1.4 pages, keep diagram 2 (it shows the `plan_width` idea) and cut diagram 1 or shrink it.
+Both diagrams are rough drafts: Nikhil restyles them if he responds; otherwise the drafts stay. Content was checked, not styling: every name drawn exists in `SPEC.md` or the code, and the diagrams carry no measured number (`tests/test_diagrams.py`). Diagram 2 uses illustrative durations and says so on the figure. Both are double-column and cost about 0.3 pages each; if the section runs over 1.4 pages, keep diagram 2 (it shows the `plan_width` idea) and cut diagram 1 or shrink it. In the 6-page version (provisional) keep diagram 2, and keep diagram 1 only if it fits at single-column size (`docs/briefs/README.md`).
 
 **Policies table (write this).** Columns: policy, acts at, prewarms, parameters.
 

@@ -1,7 +1,7 @@
 # SPRINT
 
 Project: Plan-Based Prewarming for MCP Tools on FaaS. Read `PROJECT_BRIEF.md` and `SPEC.md` first.
-This file is the working state. Update it at the end of every session. Last updated: 2026-11-19.
+This file is the working state. Update it at the end of every session. Last updated: 2026-11-19 (sixth entry).
 
 ## 1. How to run a session
 
@@ -91,7 +91,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S5 | Policies | todo. Baselines and split: Nikhil, cards NK-01 to NK-07 in `docs/team/NIKHIL_SPEC.md` (design decisions D1 to D5 in `docs/decisions.md`); `plan_score`: Harsh, plan awaiting his go. Emulator support for `all_merged` is on branch `harsh/merged-routing` | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
 | S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
 | S7 | Results summary | todo | SC-09 | Harsh |
-| n/a | Section briefs, previews and diagrams for the paper | built 2026-11-19 on `harsh/briefs`, awaiting Harsh's review | `docs/briefs/README.md` | Harsh (briefs), Nikhil (diagram restyle), Ishita (citation and fact checks) |
+| n/a | Section briefs, previews and diagrams for the paper | merged (PR #12); roles and a provisional 6-page budget added 2026-11-19 on `harsh/briefs-roles`, awaiting Harsh's review | `docs/briefs/README.md` | Harsh (briefs), Ma'am (Methodology, Literature Survey), Ishita (Introduction, citation checks), Nikhil (diagram restyle, if he responds) |
 | n/a | IS-01 to IS-07 (checks, setup, references, paper plumbing) | todo | `docs/team/ISHITA_SPEC.md` | Ishita |
 
 Status values: todo, in progress, done, blocked.
@@ -367,6 +367,13 @@ Do not forget: do not tag `prereg-v1` without his go; everything in E1 is emulat
 - Checks run: full test suite 512 passed; ruff on `src`, `tests` and the new scripts clean; number checker on all nine briefs: 0 missing numbers, 0 named files not found.
 - Not verified: the checker shows a number is in a named file, not that it is the right number for its sentence; the LaTeX assets were not compiled; prior-work statements beyond `docs/prior_work_notes.md` and `paper/refs.bib` are marked for Ishita; FAME's roles are from `PROJECT_BRIEF.md`; the Results brief's reading of how H2 and R2 reach SUPPORTED was not re-derived from the analysis code.
 - Handoff: Harsh reads the diagrams and the briefs.
+
+### 2026-11-19 (sixth), briefs updated for the new split and a second page budget (agent, branch `harsh/briefs-roles`)
+- Done (docs only, no number changed): README rewritten (venue open, first draft 2026-11-26, two budget tables with the 6-page one marked provisional, Ma'am's headings mapped to the briefs, new owners, writing rules, assets to keep in 6 pages); owner and page-budget header lines of all nine briefs updated; "state of Ma'am's draft" notes in the Related Work and Background briefs, checked against her draft; three wording fixes in the Results brief (key facts 1, 3, 8); the three PDF copies regenerated; decisions logged.
+- Checks run: number checker on all nine briefs: 0 missing numbers, 0 named files not found (waivers listed: abstract word count and the years in the two notes); full test suite 512 passed (258 s); ruff clean on `src`, `tests` and the two brief scripts.
+- Not verified: Harsh's new facts (6-page limit, headings, 2020 to 2026, 2026-11-26) are as reported; whether references count in the 6 pages, anonymity and A4 or letter are unknown; her claims about Htet, Verma, Conveyor, MCP-Zero and others were not checked against the papers; FAME's earlier title in v1 was not checked; the Word template was not opened.
+- Handoff: Harsh reviews, commits and opens the PR. Ishita adds the missing references to `paper/refs.bib`.
+- Follow-ups the same day (Harsh): 6-page asset list now keeps the timeline diagram and the cold-share figure, system overview optional; "Nikhil restyles them if he responds" in the Approach and Setup briefs; missing-references note says nine (original Fusionize added). Checker rerun on the four changed briefs: 0 missing, 0 files not found. Committed and pushed on `harsh/briefs-roles`; no PR opened.
 
 ## 8. Handoff note template (end of every session)
 

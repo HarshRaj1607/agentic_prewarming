@@ -1,9 +1,20 @@
 # Brief: II. Background
 
-**Owner:** Ma'am, shared with Ishita (Ishita checks the facts and citations).
-**Page budget:** 0.5 pages (of the 10-page limit, see `docs/briefs/README.md`).
+**Owner:** Ma'am (her survey draft exists, see the note below); Ishita checks the citations and adds missing references to `paper/refs.bib`.
+**Page budget:** 0.5 pages in the 10-page version (CCGrid, see `docs/briefs/README.md`); in the 6-page version (provisional, assumptions not confirmed) Background and Related Work share one section, "Literature Survey", of 1.0 pages, and the owners split it.
 **Read time:** 4 minutes. Plain words.
 **No result is stated in this section.**
+
+---
+
+## State of Ma'am's draft (reviewed 2026-11-19)
+
+Ma'am's literature-survey draft exists (a Google Doc; reviewed here as a four-page PDF export; nothing from it was copied into the repo). Her first two paragraphs (serverless and cold-start latency; prewarming) are the Background material; the rest is Related Work. The full list of fixes is in `docs/briefs/BRIEF_related_work.md`. Those that touch Background:
+
+- **Voice.** She writes "the proposed research"; write "we" or "this paper".
+- **Our method.** Do not describe `plan_score` as our main method: `plan_width` is the main policy and `plan_score` is a negative result.
+- **References for Background.** Verma et al., Li et al. (the serverless survey) and Htet et al. are not in `paper/refs.bib`; Ishita adds them. Her claims about Verma and Htet were not checked against the papers. In all, nine of her references are missing from `paper/refs.bib`, including the original Fusionize paper (Schirmer et al., IC2E 2022), because `paper/refs.bib` has only Fusionize++; the full list is in `docs/briefs/BRIEF_related_work.md`, and the README index says Ishita adds them. <!--n: year of a reference in her draft, not repo data-->
+- **Dates.** Papers from 2020 to 2026 are preferred <!--n: venue guidance from Harsh, not data-->; her list is inside that range.
 
 ---
 
