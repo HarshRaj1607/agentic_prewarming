@@ -1,7 +1,7 @@
 # Brief: VII. Discussion and Limitations
 
 **Owner:** Harsh.
-**Page budget:** 0.75 pages (of the 10-page limit, see `docs/briefs/README.md`).
+**Page budget:** 0.75 pages in the 10-page version (CCGrid, see `docs/briefs/README.md`); in the 6-page version (provisional, assumptions not confirmed) Discussion and Results share one section, "Results and Discussion", of 1.6 pages, and the owners split it.
 **Read time:** 5 minutes.
 **Everything here is EMULATED.**
 

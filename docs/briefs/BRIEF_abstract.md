@@ -1,7 +1,7 @@
 # Brief: Abstract
 
 **Owner:** Harsh.
-**Page budget:** 0.2 pages (of the 10-page limit, see `docs/briefs/README.md`); about 150 to 200 words <!--n: word-count target, not data-->.
+**Page budget:** 0.2 pages in the 10-page version (CCGrid, see `docs/briefs/README.md`); 0.15 pages in the 6-page version (provisional, assumptions not confirmed); about 150 to 200 words <!--n: word-count target, not data-->.
 **Read time:** 2 minutes.
 **All results mentioned are EMULATED.** Say "emulated" in the abstract.
 

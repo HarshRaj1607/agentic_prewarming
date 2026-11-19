@@ -1,7 +1,7 @@
 # Brief: V. Experimental Setup and Emulator
 
-**Owner:** Nikhil (emulator and baselines). Harsh reviews.
-**Page budget:** 1.25 pages (of the 10-page limit, see `docs/briefs/README.md`).
+**Owner:** Ma'am with Harsh (Methodology, shared with the Approach brief). Nikhil built the emulator and the baselines and is the person to ask about emulator behaviour.
+**Page budget:** 1.25 pages in the 10-page version (CCGrid, see `docs/briefs/README.md`); in the 6-page version (provisional, assumptions not confirmed) Setup and Approach share one section, "Methodology", of 1.6 pages, and the owners split it.
 **Read time:** 6 minutes.
 **Everything here is EMULATED.** No number in this section comes from a real Lambda deployment.
 **Status:** corrected on 2026-11-19 against `SPEC.md` and `src/pwarm/emu/`. This replaces the first version of this brief (see section 7 for what changed).
@@ -28,7 +28,7 @@ A reviewer should finish it knowing exactly what was replayed, what the emulator
 | Table (or one sentence if space is short) | workloads, below | Arrival workloads (assumptions). |
 | Diagram 3 (single column, rough draft) | `paper/generated/diagrams/emulator_pipeline.pdf` (preview `paper/generated/diagrams/emulator_pipeline.png`) | Evaluation pipeline: recorded traces and a workload drive the emulator; a policy acts through prewarm calls; call records give p95, cold-call share and cost, then statistics and sanity checks. |
 
-Diagram 3 is a rough draft (Nikhil restyles it). It carries no numbers. Cut it first if the section runs over 1.25 pages.
+Diagram 3 is a rough draft (Nikhil restyles it if he responds; otherwise the draft stays). It carries no numbers. Cut it first if the section runs over 1.25 pages.
 
 **Constants table (corrected).** Source: `config/constants.yaml`, `PREREG.md` sections 5 and 6, `src/pwarm/emu/types.py`.
 

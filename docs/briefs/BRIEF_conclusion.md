@@ -1,7 +1,7 @@
 # Brief: VIII. Conclusion and Future Work
 
 **Owner:** Harsh.
-**Page budget:** 0.25 pages (of the 10-page limit, see `docs/briefs/README.md`).
+**Page budget:** 0.25 pages in the 10-page version (CCGrid, see `docs/briefs/README.md`); 0.2 pages in the 6-page version (provisional, assumptions not confirmed).
 **Read time:** 2 minutes.
 **All results mentioned are EMULATED.**
 

@@ -1,7 +1,7 @@
 # Brief: I. Introduction
 
-**Owner:** Ma'am.
-**Page budget:** 0.9 pages (of the 10-page limit, see `docs/briefs/README.md`).
+**Owner:** Ishita. Harsh rewrites the contribution paragraph after the Results are final.
+**Page budget:** 0.9 pages in the 10-page version (CCGrid, see `docs/briefs/README.md`); 0.6 pages in the 6-page version (provisional, assumptions not confirmed).
 **Read time:** 5 minutes. Written in plain words; no code knowledge needed.
 **All results mentioned are EMULATED** (a simulator driven by real agent runs), not measured on a real cloud.
 
