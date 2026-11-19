@@ -1,7 +1,7 @@
 # SPRINT
 
 Project: Plan-Based Prewarming for MCP Tools on FaaS. Read `PROJECT_BRIEF.md` and `SPEC.md` first.
-This file is the working state. Update it at the end of every session. Last updated: 2026-11-01.
+This file is the working state. Update it at the end of every session. Last updated: 2026-11-19.
 
 ## 1. How to run a session
 
@@ -91,6 +91,7 @@ Suggested schedule: Mon Nov 2 SC-01, SC-02; Tue 3 SC-03; Wed 4 SC-04 and start S
 | S5 | Policies | todo. Baselines and split: Nikhil, cards NK-01 to NK-07 in `docs/team/NIKHIL_SPEC.md` (design decisions D1 to D5 in `docs/decisions.md`); `plan_score`: Harsh, plan awaiting his go. Emulator support for `all_merged` is on branch `harsh/merged-routing` | SC-06 | Nikhil (baselines), Harsh (`plan_score`) |
 | S6 | Freeze, then run E1 and E2 | todo | SC-07, SC-08 | Harsh |
 | S7 | Results summary | todo | SC-09 | Harsh |
+| n/a | Section briefs, previews and diagrams for the paper | built 2026-11-19 on `harsh/briefs`, awaiting Harsh's review | `docs/briefs/README.md` | Harsh (briefs), Nikhil (diagram restyle), Ishita (citation and fact checks) |
 | n/a | IS-01 to IS-07 (checks, setup, references, paper plumbing) | todo | `docs/team/ISHITA_SPEC.md` | Ishita |
 
 Status values: todo, in progress, done, blocked.
@@ -116,6 +117,7 @@ AWS credits are not needed and are not tracked as a blocker.
 - Set-based drift rule for `plan_score` (added 2026-11-09): SPEC counts a repeat of a planned tool beyond its planned count as drift (multiset rule). E0 shows repeats are most of the drift (set coverage 0.986, multiset 0.894), so test a variant where only a tool absent from the plan counts as drift. Post-hoc variant only, after E1 and E2; not in `PREREG.md`.
 - App-aware history (added 2026-11-09): the shared Markov model (`src/pwarm/policies/markov.py`) is one table over all 12 tools and mixes the three apps, which share `calc` and `chart` tools. Condition the history on the task's app. Affects `plan_score` and `history_only` alike; not in SPEC, so only after the first results.
 - Cost test at the smallest cold start (added 2026-11-09): `p` is at most 1, so with `c_ms = 100` nothing is prewarmed at a 100 ms cold start (`plan_score` then equals `all_separate`). SPEC is kept as written for E1; the consequence is logged in `docs/decisions.md`. Consider a cost threshold that scales with the cold start, as a labelled post-hoc variant.
+- What distinguishes the gaining tasks (added 2026-11-19): in the E1-v2 post-hoc table (`reports/e1_v2_post_hoc.md`) a few tasks carry almost all of the `plan_width` gain, their parallel shares are mixed (27% to 67%) and several tasks with a similar share do not change. The cause is not identified. A question for later, not an experiment of this paper; the fresh tasks were used once, so any test of an answer needs new tasks or a labelled post-hoc analysis.
 - Optional real-Lambda validation if credits ever appear.
 - 2-page HiPC 2027 SRS version, workshop version, arXiv.
 
@@ -359,6 +361,12 @@ State: draft written; E1 runner not started (NK-08 is blocked until the tag).
 Open risks: the split and `config/policies.yaml` depend on Nikhil's NK-01; verdict rule P2 and headline cell P3 decide what counts as support.
 Needs from human: decisions P1 to P8; merge PR #1.
 Do not forget: do not tag `prereg-v1` without his go; everything in E1 is emulated.
+
+### 2026-11-19 (fifth), section briefs, previews and diagrams (agent, branch `harsh/briefs`)
+- Done: nine briefs (Abstract, Introduction, Background, Related Work, Approach, Setup and Emulator corrected, Results, Discussion, Conclusion) and `docs/briefs/README.md` (CCGrid 2027 rules, page budgets, index); CCGrid 2027 row in `docs/venues.md`; previews of the four paper assets (`paper/generated/preview/`); three diagrams (`paper/generated/diagrams/`, rough drafts); PDF copies of the three briefs for Ma'am (`docs/briefs/pdf/`); number checker, preview, diagram and PDF scripts with tests; backlog item "what distinguishes the gaining tasks". Choices in `docs/decisions.md` (2026-11-19, fourth).
+- Checks run: full test suite 512 passed; ruff on `src`, `tests` and the new scripts clean; number checker on all nine briefs: 0 missing numbers, 0 named files not found.
+- Not verified: the checker shows a number is in a named file, not that it is the right number for its sentence; the LaTeX assets were not compiled; prior-work statements beyond `docs/prior_work_notes.md` and `paper/refs.bib` are marked for Ishita; FAME's roles are from `PROJECT_BRIEF.md`; the Results brief's reading of how H2 and R2 reach SUPPORTED was not re-derived from the analysis code.
+- Handoff: Harsh reads the diagrams and the briefs.
 
 ## 8. Handoff note template (end of every session)
 
